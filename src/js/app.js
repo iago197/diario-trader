@@ -1,0 +1,73 @@
+// Ponto de entrada: menu, rotas, atalhos e lembrete de backup.
+import { $, h, releaseUrls, anyModalOpen, toast } from './ui.js';
+import * as db from './db.js';
+import { loadCatalog } from './assets.js';
+import { openTradeForm } from './views/tradeForm.js';
+import * as dashboard from './views/dashboard.js';
+import * as trades from './views/trades.js';
+import * as studies from './views/studies.js';
+import * as mentor from './views/mentor.js';
+import * as settings from './views/settings.js';
+
+const routes = { inicio: dashboard, trades, estudos: studies, mentor, config: settings };
+
+async function route() {
+  const [path, query] = (location.hash.replace(/^#\/?/, '') || 'inicio').split('?');
+  const name = routes[path] ? path : 'inicio';
+  const params = Object.fromEntries(new URLSearchParams(query || ''));
+  document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.view === name));
+  document.querySelector('.drawer')?.remove();
+  releaseUrls();
+  const view = $('#view');
+  try {
+    await routes[name].render(view, params);
+  } catch (e) {
+    console.error(e);
+    view.replaceChildren(h('div', { class: 'callout' }, 'Algo deu errado ao abrir esta tela: ' + (e.message || e)));
+  }
+  view.scrollTop = 0;
+}
+
+function refreshCurrent() {
+  route();
+}
+
+async function sidebarFoot() {
+  const last = await db.getSetting('lastBackupAt', null);
+  const count = (await db.getAll('trades')).length;
+  const days = last ? Math.floor((Date.now() - last) / 864e5) : null;
+  const foot = $('#sidebar-foot');
+  foot.replaceChildren(
+    h('div', {}, `${count} trade${count === 1 ? ' registrado' : 's registrados'}`),
+    count && (days == null || days >= 7)
+      ? h('a', { href: '#/config', style: { color: 'var(--warn)' } }, days == null ? '⚠ Nenhum backup feito' : `⚠ Último backup há ${days} dias`)
+      : last ? h('div', {}, 'Backup em dia ✓') : null,
+    h('div', { style: { marginTop: '6px' } }, 'Conteúdo educacional, não é recomendação de investimento.'));
+}
+
+async function init() {
+  document.documentElement.dataset.theme = await db.getSetting('theme', 'dark');
+  await loadCatalog();
+  if (window.__TAURI__?.app?.getVersion) {
+    window.__TAURI__.app.getVersion().then((v) => { window.APP_VERSION = v; }).catch(() => {});
+  }
+  $('#btn-new-trade').addEventListener('click', () => openTradeForm(null, () => { refreshCurrent(); sidebarFoot(); }));
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n' && !anyModalOpen()) {
+      e.preventDefault();
+      openTradeForm(null, () => { refreshCurrent(); sidebarFoot(); });
+    }
+  });
+  window.addEventListener('hashchange', () => { route(); sidebarFoot(); });
+  window.addEventListener('backup-done', sidebarFoot);
+  // Pede ao navegador para não apagar os dados locais em caso de pouco espaço.
+  navigator.storage?.persist?.().catch(() => {});
+  await route();
+  sidebarFoot();
+  window.addEventListener('unhandledrejection', (e) => {
+    console.error(e.reason);
+    toast('Erro: ' + (e.reason?.message || e.reason), 'err');
+  });
+}
+
+init();

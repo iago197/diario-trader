@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Diário do Trader</title>
+  <link rel="stylesheet" href="css/app.css" />
+  <script src="vendor/jszip.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="img/logo.png" alt="" />
+        <div>
+          <strong>Diário do Trader</strong>
+          <small>nome provisório</small>
+        </div>
+      </div>
+      <button class="btn primary new-trade" id="btn-new-trade" title="Novo trade (Ctrl+N)">+ Novo trade</button>
+      <nav id="nav">
+        <a href="#/inicio" data-view="inicio"><span class="ico">◧</span>Início</a>
+        <a href="#/trades" data-view="trades"><span class="ico">≡</span>Trades</a>
+        <a href="#/estudos" data-view="estudos"><span class="ico">✎</span>Estudos</a>
+        <a href="#/mentor" data-view="mentor"><span class="ico">✦</span>Trader de IA</a>
+        <a href="#/config" data-view="config"><span class="ico">⚙</span>Configurações</a>
+      </nav>
+      <div class="sidebar-foot" id="sidebar-foot"></div>
+    </aside>
+    <main id="view" tabindex="-1"></main>
+  </div>
+  <div id="toasts" aria-live="polite"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

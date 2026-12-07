@@ -1,0 +1,28 @@
+# Diário do Trader (nome provisório)
+
+Diário de trades e estudos para Windows, com um trader de IA didático (Wyckoff, SMC e análise técnica). Feito por Iago Anper para uso próprio e dos mentorados. Conteúdo educacional: o software não dá sinal de entrada nem recomendação de investimento.
+
+**Baixar o instalador do Windows:** https://github.com/iago197/diario-trader/releases/latest/download/DiarioDoTrader-Setup.exe
+
+Na primeira instalação, o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações** e depois em **Executar assim mesmo**.
+
+## O que tem na versão 0.1 (MVP)
+
+- Registro de trades com prints (Ctrl+V), setup, contexto, emoções e plano
+- Lista com filtros, detalhe do trade e exportação em CSV
+- Painel: resultado, acerto, payoff, expectativa, fator de lucro, drawdown, R médio, curva de capital, resultado por setup, ativo, horário, dia da semana e emoção, calendário
+- Caderno de estudos com prints e etiquetas
+- Trader de IA (Gemini, plano gratuito, chave do próprio usuário): chat, análise de print e revisão de trade
+- Importação do Relatório de Performance do Profit (CSV)
+- Backup e restauração em um único arquivo .zip
+
+## Dados e privacidade
+
+Tudo fica no computador de quem usa. A chave da IA fica só no PC e não entra no backup. Nunca coloque relatórios reais, backups ou chaves neste repositório.
+
+## Desenvolvimento
+
+- Interface: HTML, CSS e JavaScript puros em `src/` (sem etapa de build)
+- App: Tauri 2 em `src-tauri/` (Windows agora, Android depois)
+- Testes: `npm test`
+- O instalador é gerado pelo GitHub Actions a cada envio para `main`.

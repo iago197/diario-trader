@@ -1,0 +1,15 @@
+{
+  "name": "diario-trader",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Diário de trades e estudos com trader de IA didático (Iago Anper)",
+  "scripts": {
+    "tauri": "tauri",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "jszip": "^3.10.2"
+  },
+  "type": "module"
+}

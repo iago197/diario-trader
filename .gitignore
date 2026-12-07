@@ -1,0 +1,8 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+*.csv
+!test/profit-exemplo.csv
+*.zip
+.DS_Store
+Thumbs.db
