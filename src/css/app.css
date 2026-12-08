@@ -1,12 +1,16 @@
 :root {
-  --bg: #0f1117;
-  --panel: #161922;
-  --panel-2: #1c2030;
-  --line: #262b3b;
-  --text: #e6e8f0;
-  --muted: #8b91a7;
-  --accent: #7c6cf2;
-  --accent-soft: rgba(124, 108, 242, 0.14);
+  /* Tema escuro: Azul Terminal */
+  --bg: #0b1220;
+  --panel: #111a2e;
+  --panel-2: #15203a;
+  --line: #22304f;
+  --text: #e6ecf7;
+  --muted: #8797b8;
+  --accent: #3ba7ff;
+  --accent-2: #9cc9ff;
+  --accent-soft: rgba(59, 167, 255, 0.14);
+  --logo-bg: #0b1220;
+  --mascot-ink: #0b1220;
   --pos: #22c58b;
   --neg: #f0506e;
   --warn: #f3b33d;
@@ -18,14 +22,18 @@
 }
 
 [data-theme="light"] {
-  --bg: #f4f5f8;
+  /* Tema claro: Tinta e Papel */
+  --bg: #f6f3ec;
   --panel: #ffffff;
-  --panel-2: #f0f1f6;
-  --line: #dfe2ea;
-  --text: #1b1e27;
-  --muted: #646a7e;
-  --accent: #5b4ce0;
-  --accent-soft: rgba(91, 76, 224, 0.1);
+  --panel-2: #efeadf;
+  --line: #e0d9ca;
+  --text: #1c1b18;
+  --muted: #6b665c;
+  --accent: #2f4ba8;
+  --accent-2: #6f86d6;
+  --accent-soft: rgba(47, 75, 168, 0.1);
+  --logo-bg: #f6f3ec;
+  --mascot-ink: #f6f3ec;
   --pos: #0f9d69;
   --neg: #d63655;
   --shadow: 0 10px 30px rgba(20, 20, 40, 0.12);
@@ -42,7 +50,7 @@ a { color: var(--accent); }
 /* Menu lateral */
 .sidebar { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 16px 12px; gap: 14px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
-.brand img { width: 36px; height: 36px; border-radius: 8px; }
+.brand svg { width: 36px; height: 36px; flex: none; }
 .brand strong { display: block; font-size: 15px; }
 .brand small { color: var(--muted); font-size: 11px; }
 #nav { display: flex; flex-direction: column; gap: 2px; }
@@ -259,3 +267,11 @@ select option { background: var(--panel); color: var(--text); }
 .checks label { display: inline-flex; align-items: center; gap: 6px; margin: 0 14px 8px 0; }
 .review-q textarea { min-height: 80px; }
 .viol { color: var(--neg); font-size: 12.5px; }
+
+/* Mentor Pavio */
+.mentor-head { display: flex; align-items: center; gap: 12px; }
+.mentor-head svg { flex: none; }
+.msg-row { display: flex; gap: 10px; align-items: flex-start; }
+.msg-row .avatar { flex: none; width: 34px; margin-top: 2px; }
+.msg-row .msg { max-width: calc(100% - 44px); }
+.empty .mascot { display: flex; justify-content: center; margin-bottom: 6px; }

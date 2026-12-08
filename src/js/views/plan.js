@@ -136,7 +136,7 @@ async function reviewView(body, refresh) {
     h('div', { class: 'panel' }, h('h3', {}, 'Revisão guiada'), form,
       h('div', { class: 'row', style: { marginTop: '14px' } },
         h('button', { class: 'btn primary', onclick: async () => { await saveReview(); toast('Revisão salva.', 'ok'); refresh(); } }, 'Salvar revisão'),
-        h('button', { class: 'btn', onclick: async () => { const d = await saveReview(); askMentorAboutReview(d, `${dateOnly(start)} a ${dateOnly(end - 1)}`); } }, '✦ Pedir comentário ao trader de IA'))),
+        h('button', { class: 'btn', onclick: async () => { const d = await saveReview(); askMentorAboutReview(d, `${dateOnly(start)} a ${dateOnly(end - 1)}`); } }, '✦ Pedir comentário ao Pavio'))),
     past.length ? h('div', { class: 'panel' }, h('h3', {}, 'Revisões anteriores'),
       h('div', { class: 'table-wrap' }, h('table', {},
         h('thead', {}, h('tr', {}, h('th', {}, 'Semana'), h('th', {}, 'Nota'), h('th', {}, 'Foco'))),

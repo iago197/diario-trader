@@ -113,7 +113,7 @@ export async function openDetail(t, onChange = () => {}) {
         h('h2', {}, `${t.assetCode} · ${t.side === 'V' ? 'Venda' : 'Compra'}`),
         h('div', { class: 'muted' }, dateTime(t.entryAt), t.kind === 'estudo' ? ' · estudo/backtest' : '', t.source === 'profit' ? ' · importado do Profit' : '')),
       h('div', { class: 'row' },
-        h('button', { class: 'btn small', onclick: () => { close(); askMentorAboutTrade(t, imgs); } }, '✦ Pedir revisão ao trader'),
+        h('button', { class: 'btn small', onclick: () => { close(); askMentorAboutTrade(t, imgs); } }, '✦ Pedir revisão ao Pavio'),
         h('button', { class: 'btn small', onclick: () => { close(); openTradeForm(t, onChange); } }, 'Editar'),
         h('button', { class: 'btn small danger', onclick: async () => {
           if (await confirmBox('Excluir trade', 'Excluir este trade e os prints dele? Não dá para desfazer.', 'Excluir', true)) {

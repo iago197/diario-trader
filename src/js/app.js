@@ -3,6 +3,7 @@ import { $, h, releaseUrls, anyModalOpen, toast } from './ui.js';
 import * as db from './db.js';
 import { loadCatalog } from './assets.js';
 import { openTradeForm } from './views/tradeForm.js';
+import { logoSVG } from './brand.js';
 import * as dashboard from './views/dashboard.js';
 import * as trades from './views/trades.js';
 import * as studies from './views/studies.js';
@@ -48,6 +49,7 @@ async function sidebarFoot() {
 }
 
 async function init() {
+  $('#brand-logo').innerHTML = logoSVG(36);
   document.documentElement.dataset.theme = await db.getSetting('theme', 'dark');
   await loadCatalog();
   if (window.__TAURI__?.app?.getVersion) {

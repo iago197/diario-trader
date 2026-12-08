@@ -64,7 +64,7 @@ function openConcept(c) {
         shots)),
     actions: [
       { label: 'Fechar' },
-      { label: '✦ Aprofundar com o trader de IA', kind: 'primary', onClick: () => askMentorAboutConcept(c) },
+      { label: '✦ Aprofundar com o Pavio', kind: 'primary', onClick: () => askMentorAboutConcept(c) },
     ],
   });
 }

@@ -8,6 +8,7 @@ import { matchConcept, getConcept } from '../library.js';
 import { renderChart, sanitizeExample } from '../chartsvg.js';
 import { parseAnswer, drawAnnotations, sanitizeMarks } from '../annotate.js';
 import { saveStudy } from '../store.js';
+import { pavioSVG, MENTOR_NAME } from '../brand.js';
 
 let currentId = null;
 let pending = null; // conversa iniciada a partir de um trade ou estudo
@@ -63,12 +64,13 @@ async function draw(root, chats) {
   const msgs = h('div', { class: 'msgs', id: 'msgs' });
   if (!chat || !chat.messages.length) {
     msgs.append(h('div', { class: 'empty' },
-      h('h3', {}, 'Trader Mentor'),
+      h('div', { class: 'mascot', html: pavioSVG(96) }),
+      h('h3', {}, `${MENTOR_NAME}, seu mentor`),
       h('p', {}, 'Tire dúvidas de Wyckoff, SMC, análise técnica, gestão de risco e psicologia, ou cole um print com a sua marcação para uma análise didática.'),
       h('div', { class: 'suggestions' }, SUGGESTIONS.map((s) => h('button', { onclick: () => send(root, s, []) }, s))),
       hasKey ? null : h('div', { class: 'callout', style: { marginTop: '14px' } }, 'As perguntas da Biblioteca funcionam sem chave. Para análises de print e perguntas livres, cole a sua chave gratuita do Google AI Studio em ', h('a', { href: '#/config' }, 'Configurações'), '.')));
   } else {
-    for (const m of chat.messages) msgs.append(await bubble(root, m));
+    for (const m of chat.messages) msgs.append(withAvatar(m, await bubble(root, m)));
   }
 
   const attached = [];
@@ -96,12 +98,17 @@ async function draw(root, chats) {
       h('button', { class: 'btn primary', id: 'send-btn', onclick: go }, 'Enviar')));
 
   root.replaceChildren(
-    h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Trader de IA'), h('div', { class: 'sub' }, 'Mentor didático de Wyckoff, SMC e análise técnica'))),
+    h('div', { class: 'page-head' }, h('div', { class: 'mentor-head', html: pavioSVG(40) + `<div><h1 style="margin:0">Mentor ${MENTOR_NAME}</h1><div class="sub">Trader de IA didático: Wyckoff, SMC e análise técnica</div></div>` })),
     h('div', { class: 'chat-layout' }, list, h('div', { class: 'chat' }, msgs, composer)));
   // mostra o começo da última resposta (respostas com gráfico são longas)
   const last = msgs.lastElementChild;
   msgs.scrollTop = last && last.classList.contains('model') ? Math.max(0, last.offsetTop - msgs.offsetTop - 12) : msgs.scrollHeight;
   ta.focus();
+}
+
+function withAvatar(m, el) {
+  if (m.role === 'user') return el;
+  return h('div', { class: 'msg-row model' }, h('div', { class: 'avatar', html: pavioSVG(34) }), el);
 }
 
 async function bubble(root, m) {
@@ -113,7 +120,7 @@ async function bubble(root, m) {
       h('div', { html: renderMarkdown(c.text) }),
       c.charts.map((f) => h('div', { class: 'edu-wrap', html: renderChart(f()) })),
       h('div', { class: 'row', style: { marginTop: '10px' } },
-        h('button', { class: 'btn small', onclick: () => send(root, { text: `Aprofunde a explicação sobre ${c.title} com exemplos práticos de como eu aplico isso no day trade, e mostre um exemplo diferente do da biblioteca.`, display: `Aprofundar: ${c.title}` }, [], { forceAI: true }) }, '✦ Aprofundar com o trader de IA'),
+        h('button', { class: 'btn small', onclick: () => send(root, { text: `Aprofunde a explicação sobre ${c.title} com exemplos práticos de como eu aplico isso no day trade, e mostre um exemplo diferente do da biblioteca.`, display: `Aprofundar: ${c.title}` }, [], { forceAI: true }) }, '✦ Aprofundar com o Pavio'),
         h('a', { class: 'btn small ghost', href: '#/biblioteca?c=' + c.id }, 'Abrir na Biblioteca')));
   }
   const imgs = [];
@@ -174,7 +181,7 @@ async function send(root, text, images, { forceAI = false } = {}) {
   await draw(root, await db.getAll('chats'));
 
   const box = document.getElementById('msgs');
-  const thinking = h('div', { class: 'msg model thinking' }, images.length ? 'O trader está analisando o print e marcando o gráfico...' : 'O trader está pensando...');
+  const thinking = withAvatar({ role: 'model' }, h('div', { class: 'msg model thinking' }, images.length ? `${MENTOR_NAME} está analisando o print e marcando o gráfico...` : `${MENTOR_NAME} está pensando...`));
   box?.append(thinking);
   if (box) box.scrollTop = box.scrollHeight;
   const btn = document.getElementById('send-btn');

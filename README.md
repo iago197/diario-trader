@@ -1,8 +1,8 @@
-# Diário do Trader (nome provisório)
+# Papyrus (nome provisório)
 
 Diário de trades e estudos para Windows, com um trader de IA didático (Wyckoff, SMC e análise técnica). Feito por Iago Anper para uso próprio e dos mentorados. Conteúdo educacional: o software não dá sinal de entrada nem recomendação de investimento.
 
-**Baixar o instalador do Windows:** https://github.com/iago197/diario-trader/releases/latest/download/DiarioDoTrader-Setup.exe
+**Baixar o instalador do Windows:** https://github.com/iago197/diario-trader/releases/latest/download/Papyrus-Setup.exe
 
 Na primeira instalação, o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações** e depois em **Executar assim mesmo**.
 
@@ -12,7 +12,7 @@ Na primeira instalação, o Windows pode mostrar "O Windows protegeu o computado
 - Lista com filtros, detalhe do trade e exportação em CSV
 - Painel: resultado, acerto, payoff, expectativa, fator de lucro, drawdown, R médio, curva de capital, resultado por setup, ativo, horário, dia da semana e emoção, calendário
 - Caderno de estudos com prints e etiquetas
-- Trader de IA (Gemini, plano gratuito, chave do próprio usuário): chat, análise de print com marcações desenhadas no gráfico, exemplos em gráfico e revisão de trade
+- Mentor Pavio, trader de IA (Gemini, plano gratuito, chave do próprio usuário): chat, análise de print com marcações desenhadas no gráfico, exemplos em gráfico e revisão de trade
 - Biblioteca com 32 conceitos (candles e padrões, figuras gráficas, análise técnica, Teoria de Dow, Elliott, SMC, Wyckoff, risco e estatística) com gráficos-exemplo prontos, que responde perguntas conceituais sem gastar IA
 - Importação do Relatório de Performance do Profit (CSV)
 - Backup e restauração em um único arquivo .zip
@@ -33,3 +33,10 @@ Tudo fica no computador de quem usa. A chave da IA fica só no PC e não entra n
 - App: Tauri 2 em `src-tauri/` (Windows agora, Android depois)
 - Testes: `npm test`
 - O instalador é gerado pelo GitHub Actions a cada envio para `main`.
+
+## Identidade (provisória)
+
+- Nome: Papyrus (do latim *papyrus*, origem da palavra "pavio")
+- Logo: caderno aberto com a linha do gráfico
+- Cores: Azul Terminal (tema escuro) e Tinta e Papel (tema claro)
+- Mentor: Pavio, uma vela-candle séria nas cores do tema

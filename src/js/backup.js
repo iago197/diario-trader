@@ -27,9 +27,9 @@ export async function exportBackup() {
 export async function readBackup(file) {
   const zip = await window.JSZip.loadAsync(await file.arrayBuffer());
   const json = zip.file('dados.json');
-  if (!json) throw new Error('Este arquivo não é um backup do Diário do Trader.');
+  if (!json) throw new Error('Este arquivo não é um backup do Papyrus.');
   const data = JSON.parse(await json.async('string'));
-  if (data.format !== FORMAT) throw new Error('Este arquivo não é um backup do Diário do Trader.');
+  if (data.format !== FORMAT) throw new Error('Este arquivo não é um backup do Papyrus.');
   return { zip, data };
 }
 

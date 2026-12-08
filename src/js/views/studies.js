@@ -120,7 +120,7 @@ async function openStudyDetail(s, onChange) {
         await deleteStudy(s.id); toast('Estudo excluído.'); onChange(); return true;
       } },
       { label: 'Editar', onClick: () => { setTimeout(() => openStudyForm(s, onChange), 0); } },
-      { label: '✦ Perguntar ao trader', kind: 'primary', onClick: () => { askMentorAboutStudy(s, imgs); } },
+      { label: '✦ Perguntar ao Pavio', kind: 'primary', onClick: () => { askMentorAboutStudy(s, imgs); } },
     ],
   });
   return m;

@@ -51,15 +51,18 @@ jobs:
         run: |
           EXE=$(ls src-tauri/target/release/bundle/nsis/*-setup.exe | head -1)
           echo "Instalador: $EXE"
+          cp "$EXE" Papyrus-Setup.exe
           cp "$EXE" DiarioDoTrader-Setup.exe
 
       - name: Publicar versão
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.APP_VERSION }}
-          name: Diário do Trader ${{ env.APP_VERSION }}
+          name: Papyrus ${{ env.APP_VERSION }}
           make_latest: true
-          files: DiarioDoTrader-Setup.exe
+          files: |
+            Papyrus-Setup.exe
+            DiarioDoTrader-Setup.exe
           body: |
-            Instalador do Windows: baixe **DiarioDoTrader-Setup.exe** e execute.
+            Instalador do Windows: baixe **Papyrus-Setup.exe** e execute. (DiarioDoTrader-Setup.exe é o mesmo arquivo, mantido para o link antigo.)
             Se o Windows mostrar "O Windows protegeu o computador", clique em **Mais informações** e depois em **Executar assim mesmo**.

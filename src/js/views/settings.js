@@ -27,7 +27,7 @@ async function aiSection() {
   const input = h('input', { type: 'password', value: key, placeholder: 'Cole aqui a chave (começa com AIza...)', style: { flex: 1, minWidth: '280px' }, autocomplete: 'off' });
   const status = h('span', { class: key ? 'pos' : 'muted' }, key ? '✓ Chave salva' : 'Sem chave: o trader de IA fica desligado');
   return h('div', { class: 'panel' },
-    h('h3', {}, 'Trader de IA (gratuito)'),
+    h('h3', {}, 'Mentor Pavio: trader de IA (gratuito)'),
     h('p', { class: 'muted' }, 'O trader usa a IA Gemini, do Google, no plano gratuito. Cada pessoa cria a própria chave; ela fica guardada só neste PC.'),
     h('ol', { class: 'steps' },
       h('li', {}, 'Abra o ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openExternal('https://aistudio.google.com/apikey'); } }, 'Google AI Studio'), ' e entre com sua conta Google.'),
@@ -43,7 +43,7 @@ async function aiSection() {
           const model = await testKey(k);
           await setKey(k);
           status.textContent = `✓ Funcionando (modelo ${model})`; status.className = 'pos';
-          toast('Trader de IA ativado.', 'ok');
+          toast('Mentor Pavio ativado.', 'ok');
         } catch (e) {
           status.textContent = 'Não funcionou: ' + (e.message || e); status.className = 'neg';
         }
@@ -115,8 +115,8 @@ async function backupSection() {
       h('button', { class: 'btn primary', onclick: async () => {
         try {
           const { bytes, counts } = await exportBackup();
-          const name = `diario-trader-backup-${new Date().toISOString().slice(0, 10)}.zip`;
-          const path = await saveFile(name, bytes, 'Backup do Diário do Trader', 'zip');
+          const name = `papyrus-backup-${new Date().toISOString().slice(0, 10)}.zip`;
+          const path = await saveFile(name, bytes, 'Backup do Papyrus', 'zip');
           if (!path) return;
           await db.setSetting('lastBackupAt', Date.now());
           toast(`Backup salvo: ${counts.trades} trades, ${counts.studies} estudos, ${counts.images} prints.`, 'ok');
@@ -211,6 +211,6 @@ async function prefsSection() {
 function aboutSection() {
   return h('div', { class: 'panel' },
     h('h3', {}, 'Sobre'),
-    h('p', { class: 'muted' }, 'Diário do Trader (nome provisório) · versão ', h('span', { id: 'app-version' }, window.APP_VERSION || '0.1'), ' · por Iago Anper.'),
+    h('p', { class: 'muted' }, 'Papyrus (nome provisório) · versão ', h('span', { id: 'app-version' }, window.APP_VERSION || '0.1'), ' · por Iago Anper.'),
     h('p', { class: 'muted' }, 'Conteúdo educacional. Nada neste software é recomendação de investimento.'));
 }
