@@ -46,3 +46,9 @@ test('novos conceitos de análise técnica', () => {
   const ids = new Set(CONCEPTS.map((c) => c.id));
   assert.equal(ids.size, CONCEPTS.length, 'ids repetidos');
 });
+
+test('POC e calendário de notícias', () => {
+  assert.equal(matchConcept('O que é POC?').id, 'volume-profile');
+  assert.equal(matchConcept('Como consultar notícias no Investing?').id, 'calendario-economico');
+  assert.equal(matchConcept('o que significa 3 estrelas').id, 'calendario-economico');
+});

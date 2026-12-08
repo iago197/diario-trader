@@ -82,6 +82,7 @@ export function renderChart(ex, { width = 720, height = 340 } = {}) {
   for (const mk of marks) {
     if (mk.type === 'series') prices.push(...(mk.values || []).filter((v) => v != null));
     if (mk.type === 'trend') prices.push(+mk.from[1], +mk.to[1]);
+    if (mk.type === 'profile') prices.push(...(mk.bins || []).map((b) => +b.price));
   }
   for (const mk of marks) {
     if ('price' in mk) prices.push(+mk.price);
@@ -110,6 +111,20 @@ export function renderChart(ex, { width = 720, height = 340 } = {}) {
     if (mk.label) {
       if (mk.to === 'end' || mk.to == null) out.push(`<text x="${x2 + 6}" y="${freeY((y1 + y2) / 2 + 4)}" font-size="12" font-weight="600" fill="${col(mk.color)}">${esc(mk.label)}</text>`);
       else out.push(`<text x="${x1 + 3}" y="${y1 - 5}" font-size="12" font-weight="600" fill="${col(mk.color)}">${esc(mk.label)}</text>`);
+    }
+  }
+  // perfil de volume (barras horizontais à direita da área dos candles)
+  for (const mk of marks.filter((m) => m.type === 'profile')) {
+    const bins = mk.bins || [];
+    const vmax = Math.max(...bins.map((b) => b.vol), 1);
+    const maxW = (width - P.l - P.r) * (mk.widthFrac || 0.28);
+    const step = bins.length > 1 ? Math.abs(Y(bins[0].price) - Y(bins[1].price)) : 8;
+    const right = width - P.r;
+    const poc = bins.reduce((a, b) => (b.vol > a.vol ? b : a), bins[0] || { vol: 0 });
+    for (const b of bins) {
+      const w = (b.vol / vmax) * maxW;
+      const inVA = mk.vah != null && b.price <= mk.vah && b.price >= mk.val;
+      out.push(`<rect x="${right - w}" y="${Y(b.price) - step / 2 + 1}" width="${w}" height="${Math.max(2, step - 2)}" fill="${b === poc ? 'var(--warn)' : inVA ? 'var(--accent)' : 'var(--muted)'}" fill-opacity="${b === poc ? 0.75 : inVA ? 0.4 : 0.25}"/>`);
     }
   }
   // candles

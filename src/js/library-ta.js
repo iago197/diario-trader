@@ -227,6 +227,24 @@ function volume() {
     ],
   };
 }
+function volumeProfile() {
+  const { candles } = legs([101, 106.5, 103, 107, 103.6, 106.2, 104.2, 105.8, 103.4, 108.6, 105.4, 106], 3, 0.4);
+  const bins = [];
+  for (let p = 100.5; p <= 110; p += 0.5) {
+    const d = p - 105;
+    bins.push({ price: p, vol: Math.round(100 * Math.exp(-(d * d) / 3.2) + 6 + ((p * 10) % 7)) });
+  }
+  return {
+    title: 'Perfil de volume: POC e área de valor', candles,
+    marks: [
+      { type: 'profile', bins, vah: 107, val: 103.5, widthFrac: 0.24 },
+      { type: 'line', price: 105, from: 0, to: 'end', color: 'warn', label: 'POC' },
+      { type: 'line', price: 107, from: 0, to: 'end', color: 'accent', label: 'VAH' },
+      { type: 'line', price: 103.5, from: 0, to: 'end', color: 'accent', label: 'VAL' },
+    ],
+  };
+}
+
 function dow() {
   const { candles, at } = legs([100, 108, 104, 113, 109, 118, 111.5, 121, 116, 125], 3, 0.4);
   return {
@@ -497,6 +515,53 @@ São **regiões**, não linhas exatas. Quanto mais vezes testadas e quanto mais 
 **Esforço x resultado (Wyckoff):** volume alto (esforço) com pouco avanço do preço (resultado) indica **absorção**: alguém grande está segurando do outro lado. Volume baixo num teste de fundo indica falta de vendedores.
 
 **Na B3:** prefira o volume de contratos ou financeiro do próprio ativo (WIN, WDO). Em Forex à vista, o volume é só de ticks da corretora.`,
+  },
+  {
+    id: 'volume-profile', title: 'Perfil de volume e POC', category: 'Análise técnica', tags: ['Análise técnica', 'Volume'],
+    keywords: ['poc', 'point of control', 'ponto de controle', 'volume profile', 'perfil de volume', 'vah', 'val', 'area de valor', 'value area', 'hvn', 'lvn', 'vpoc'],
+    charts: [volumeProfile],
+    text: `O **perfil de volume** (volume profile) mostra o volume negociado **em cada preço**, num histograma deitado ao lado do gráfico. Ele responde: onde o mercado aceitou negociar e onde passou rápido?
+
+- **POC (Point of Control):** o preço com **maior volume** do período. É o "preço justo" que o mercado encontrou e costuma funcionar como ímã e como suporte/resistência.
+- **Área de valor (VA):** a faixa onde ocorreram cerca de **70% do volume**. O limite de cima é a **VAH** (Value Area High) e o de baixo, a **VAL** (Value Area Low).
+- **HVN e LVN:** nós de volume alto (o preço tende a desacelerar e lateralizar) e de volume baixo (o preço tende a atravessar rápido).
+
+**Como usar no day trade**
+- Use o perfil do **dia anterior**: POC, VAH e VAL viram referências para o dia seguinte.
+- Abertura **dentro** da área de valor do dia anterior tende a lateralizar dentro dela; abertura **fora** pode buscar a área ou mostrar força para continuar.
+- POC que ainda não foi revisitado (**naked POC**) costuma atrair o preço.
+
+**Ligação com o resto:** POC e VAH/VAL ficam mais fortes quando coincidem com OB, FVG, suporte/resistência ou um range de Wyckoff.
+
+**Erro comum:** usar o perfil de um período qualquer. Defina antes qual perfil você lê (sessão, dia anterior, semana).`,
+  },
+  {
+    id: 'calendario-economico', title: 'Como consultar notícias no calendário do Investing', category: 'Notícias', tags: ['Notícias', 'Risco'],
+    keywords: ['noticia', 'noticias', 'calendario economico', 'investing', 'investing com', '3 estrelas', 'tres estrelas', 'estrelas', 'agenda economica', 'agenda do dia', 'impacto da noticia'],
+    charts: [],
+    text: `O objetivo aqui não é interpretar a notícia, e sim **saber se há notícia de impacto** no seu horário de operação, antes de abrir o gráfico.
+
+**Onde consultar:** site **br.investing.com**, menu **Ferramentas → Calendário Econômico** (endereço: br.investing.com/economic-calendar).
+
+**Passo a passo**
+1. Clique em **Mostrar filtros**.
+2. Em **País**, deixe só o que mexe no seu ativo: **Brasil e Estados Unidos** para WIN e WDO; **Estados Unidos** para futuros americanos e cripto; os países das duas moedas no Forex (ex.: Zona do Euro e EUA para o EURUSD).
+3. Em **Importância**, marque **3 estrelas** (se quiser mais cuidado, 2 e 3).
+4. Confira o **fuso horário**: deixe em horário de Brasília (GMT-3).
+5. Clique em **Aplicar** e escolha a aba **Hoje** (ou **Esta semana** para se planejar).
+
+**Como ler a tabela**
+- **Hora:** quando o dado sai.
+- **Moe.:** país/moeda do evento.
+- **Imp.:** importância de **1 a 3 estrelas**. 1 = volatilidade baixa esperada; 2 = moderada; **3 = alta volatilidade esperada**.
+- **Atual, Previsão, Prévio:** o número divulgado, a expectativa do mercado e o dado anterior. Depois da divulgação, o **Atual em verde** veio acima da previsão e **em vermelho**, abaixo.
+- O botão **Mostrar hora** troca o horário por uma contagem regressiva até a divulgação.
+
+**Regra prática para o plano de trading**
+- Notícia de **3 estrelas** no horário em que você opera: defina no seu plano quantos minutos antes e depois você **não abre posição** (ex.: 5 a 15 minutos) e se zera o que estiver aberto.
+- Eventos que costumam aparecer com 3 estrelas: payroll, CPI (inflação dos EUA), decisões de juros (FOMC e Copom), IPCA. Decisões de juros às vezes saem fora do pregão: confira o horário.
+
+**No diário:** preencha o campo **"Notícia ou evento no dia"** no registro do trade. Depois, na lista de Trades, a busca encontra os trades pelo nome da notícia (ex.: "payroll"), e dá para comparar o resultado desses dias.`,
   },
   {
     id: 'teoria-dow', title: 'Teoria de Dow', category: 'Teoria de Dow', tags: ['Dow'],

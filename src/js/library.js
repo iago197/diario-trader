@@ -319,7 +319,7 @@ Acerto baixo não é problema se o payoff compensa, e acerto alto não salva pay
   },
 ];
 
-export const CATEGORIES = ['Candles', 'Figuras gráficas', 'Análise técnica', 'Teoria de Dow', 'Elliott', 'SMC', 'Wyckoff', 'Risco e estatística'];
+export const CATEGORIES = ['Candles', 'Figuras gráficas', 'Análise técnica', 'Teoria de Dow', 'Elliott', 'SMC', 'Wyckoff', 'Notícias', 'Risco e estatística'];
 export const CONCEPTS = [...TA_CONCEPTS, ...BASE_CONCEPTS];
 
 const norm = (s) => ' ' + String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9%]+/g, ' ') + ' ';

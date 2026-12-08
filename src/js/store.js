@@ -100,7 +100,7 @@ export function filterTrades(list, f) {
     if (f.plan === 'no' && t.followedPlan !== 'nao') return false;
     if (f.text) {
       const q = f.text.toLowerCase();
-      const hay = [t.assetCode, t.setup, t.notes, t.lesson].join(' ').toLowerCase();
+      const hay = [t.assetCode, t.setup, t.notes, t.lesson, t.news].join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
