@@ -53,3 +53,8 @@ test('POC e calendário de notícias', () => {
   assert.equal(matchConcept('Como consultar notícias no Investing?').id, 'calendario-economico');
   assert.equal(matchConcept('o que significa 3 estrelas').id, 'calendario-economico');
 });
+
+test('pergunta pessoal vai para a IA', () => {
+  assert.equal(matchConcept('Me explique como melhorar meu payoff no mini índice'), null);
+  assert.equal(matchConcept('Explique o que é payoff').id, 'estatistica');
+});

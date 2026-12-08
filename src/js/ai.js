@@ -1,4 +1,4 @@
-// Mentor Pavio (trader de IA): Gemini (plano gratuito) com a chave do próprio usuário, guardada só neste PC.
+// Pavio (trader de IA): Gemini (plano gratuito) com a chave do próprio usuário, guardada só neste PC.
 import { getSetting, setSetting } from './db.js';
 import { libraryPromptList } from './library.js';
 

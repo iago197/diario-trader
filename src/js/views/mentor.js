@@ -9,9 +9,50 @@ import { renderChart, sanitizeExample } from '../chartsvg.js';
 import { parseAnswer, drawAnnotations, sanitizeMarks } from '../annotate.js';
 import { saveStudy } from '../store.js';
 import { pavioSVG, MENTOR_NAME } from '../brand.js';
+import { getPlan, todayStatus } from '../plan.js';
 
 let currentId = null;
 let pending = null; // conversa iniciada a partir de um trade ou estudo
+
+const TIPS = [
+  'Registre o porquê da entrada, não só o resultado. É isso que ensina.',
+  'Um Order Block sem deslocamento é só mais um candle.',
+  'Topos iguais não são resistência: são liquidez esperando para ser capturada.',
+  'Stop é o preço de estar errado. Respeite-o e siga em frente.',
+  'Menos trades, mais critério. O mercado paga paciência.',
+  'Acerto baixo funciona quando o payoff compensa. Olhe a expectativa.',
+  'Wyckoff é contexto: primeiro a fase, depois o gatilho.',
+  'Dia de notícia de 3 estrelas? Confira o horário antes de abrir o gráfico.',
+];
+
+function typeInto(el, text, done) {
+  clearInterval(el._t);
+  el.textContent = '';
+  const caret = h('span', { class: 'caret' });
+  const span = h('span');
+  el.append(span, caret);
+  let i = 0;
+  el._t = setInterval(() => {
+    span.textContent = text.slice(0, ++i);
+    if (i >= text.length) { clearInterval(el._t); setTimeout(() => caret.remove(), 600); done && done(); }
+  }, 18);
+}
+
+async function greeting(hasKey) {
+  const hr = new Date().getHours();
+  const hi = hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite';
+  let extra = 'Pode perguntar sobre um conceito, pedir a revisão de um trade ou colar um print para eu marcar o gráfico.';
+  try {
+    const trades = await enrichedTrades();
+    const plan = await getPlan();
+    const st = plan.active ? todayStatus(trades, plan) : null;
+    if (st && st.lossHit) extra = 'Você já bateu a perda máxima de hoje. Que tal revisarmos os trades em vez de operar?';
+    else if (st && st.count) extra = `Vi que você tem ${st.count} trade(s) hoje. Quer que eu revise algum? É só abrir o trade e clicar em "Pedir revisão ao Pavio".`;
+    else if (!trades.length) extra = 'Você ainda não registrou trades. Posso explicar qualquer conceito da Biblioteca enquanto isso.';
+  } catch { /* segue com a saudação padrão */ }
+  if (!hasKey) extra += ' Para análises livres, ative minha chave em Configurações.';
+  return `${hi}! Eu sou o Pavio. Como posso ajudar hoje? ${extra}`;
+}
 
 const SUGGESTIONS = [
   'O que é um Order Block e o que o torna válido?',
@@ -63,12 +104,19 @@ async function draw(root, chats) {
 
   const msgs = h('div', { class: 'msgs', id: 'msgs' });
   if (!chat || !chat.messages.length) {
-    msgs.append(h('div', { class: 'empty' },
-      h('div', { class: 'mascot', html: pavioSVG(96) }),
-      h('h3', {}, `${MENTOR_NAME}, seu mentor`),
-      h('p', {}, 'Tire dúvidas de Wyckoff, SMC, análise técnica, gestão de risco e psicologia, ou cole um print com a sua marcação para uma análise didática.'),
-      h('div', { class: 'suggestions' }, SUGGESTIONS.map((s) => h('button', { onclick: () => send(root, s, []) }, s))),
-      hasKey ? null : h('div', { class: 'callout', style: { marginTop: '14px' } }, 'As perguntas da Biblioteca funcionam sem chave. Para análises de print e perguntas livres, cole a sua chave gratuita do Google AI Studio em ', h('a', { href: '#/config' }, 'Configurações'), '.')));
+    const speech = h('div', { class: 'speech' });
+    const mascot = h('div', { class: 'mascot', title: 'Clique no Pavio para uma dica', html: pavioSVG(110, 'hello') });
+    mascot.addEventListener('click', () => {
+      const svg = mascot.querySelector('svg');
+      svg.classList.remove('hello', 'happy'); void svg.getBoundingClientRect(); svg.classList.add('happy');
+      typeInto(speech, TIPS[Math.floor(Math.random() * TIPS.length)]);
+    });
+    const chips = h('div', { class: 'suggestions' });
+    msgs.append(h('div', { class: 'pavio-hello' }, mascot, speech, chips,
+      hasKey ? null : h('div', { class: 'callout', style: { marginTop: '6px' } }, 'As perguntas da Biblioteca funcionam sem chave. Para análises de print e perguntas livres, cole a sua chave gratuita do Google AI Studio em ', h('a', { href: '#/config' }, 'Configurações'), '.')));
+    greeting(hasKey).then((text) => typeInto(speech, text, () => {
+      chips.replaceChildren(...SUGGESTIONS.map((q, i) => h('button', { style: { animationDelay: `${i * 70}ms` }, onclick: () => send(root, q, []) }, q)));
+    }));
   } else {
     for (const m of chat.messages) msgs.append(withAvatar(m, await bubble(root, m)));
   }
@@ -80,7 +128,7 @@ async function draw(root, chats) {
     h('button', { class: 'x', onclick: () => { attached.splice(i, 1); drawThumbs(); } }, '✕'))));
   const addImg = async (f) => { attached.push(await shrinkImage(f, 1600)); drawThumbs(); };
 
-  const ta = h('textarea', { placeholder: 'Pergunte algo ou cole um print (Ctrl+V) para o trader marcar o gráfico... Enter envia', rows: 2 });
+  const ta = h('textarea', { placeholder: 'Pergunte algo ou cole um print (Ctrl+V) para o Pavio marcar o gráfico... Enter envia', rows: 2 });
   const go = () => {
     const text = ta.value.trim();
     if (!text && !attached.length) return;
@@ -98,7 +146,7 @@ async function draw(root, chats) {
       h('button', { class: 'btn primary', id: 'send-btn', onclick: go }, 'Enviar')));
 
   root.replaceChildren(
-    h('div', { class: 'page-head' }, h('div', { class: 'mentor-head', html: pavioSVG(40) + `<div><h1 style="margin:0">Mentor ${MENTOR_NAME}</h1><div class="sub">Trader de IA didático: Wyckoff, SMC e análise técnica</div></div>` })),
+    h('div', { class: 'page-head' }, h('div', { class: 'mentor-head', html: pavioSVG(40, 'idle') + `<div><h1 style="margin:0">${MENTOR_NAME}</h1><div class="sub">Seu mentor de IA: Wyckoff, SMC e análise técnica</div></div>` })),
     h('div', { class: 'chat-layout' }, list, h('div', { class: 'chat' }, msgs, composer)));
   // mostra o começo da última resposta (respostas com gráfico são longas)
   const last = msgs.lastElementChild;
@@ -108,7 +156,7 @@ async function draw(root, chats) {
 
 function withAvatar(m, el) {
   if (m.role === 'user') return el;
-  return h('div', { class: 'msg-row model' }, h('div', { class: 'avatar', html: pavioSVG(34) }), el);
+  return h('div', { class: 'msg-row model' }, h('div', { class: 'avatar', html: pavioSVG(m.thinking ? 46 : 34, m.thinking ? 'thinking' : '') }), el);
 }
 
 async function bubble(root, m) {
@@ -181,7 +229,7 @@ async function send(root, text, images, { forceAI = false } = {}) {
   await draw(root, await db.getAll('chats'));
 
   const box = document.getElementById('msgs');
-  const thinking = withAvatar({ role: 'model' }, h('div', { class: 'msg model thinking' }, images.length ? `${MENTOR_NAME} está analisando o print e marcando o gráfico...` : `${MENTOR_NAME} está pensando...`));
+  const thinking = withAvatar({ role: 'model', thinking: true }, h('div', { class: 'msg model thinking' }, images.length ? `${MENTOR_NAME} está analisando o print e marcando o gráfico...` : `${MENTOR_NAME} está pensando...`));
   box?.append(thinking);
   if (box) box.scrollTop = box.scrollHeight;
   const btn = document.getElementById('send-btn');
@@ -222,7 +270,10 @@ async function send(root, text, images, { forceAI = false } = {}) {
   }
   chat.updatedAt = Date.now();
   await db.put('chats', chat);
-  if (location.hash.startsWith('#/mentor')) await draw(root, await db.getAll('chats'));
+  if (location.hash.startsWith('#/mentor')) {
+    await draw(root, await db.getAll('chats'));
+    document.querySelector('#msgs .msg-row.model:last-of-type .pavio')?.classList.add('happy');
+  }
 }
 
 // Resumo curto das estatísticas do aluno para respostas mais personalizadas.

@@ -341,6 +341,8 @@ export function matchConcept(question, { strict = true } = {}) {
   }
   if (!best) return null;
   if (!strict) return best;
+  // pergunta sobre a operação do próprio aluno vai para o Pavio (IA), não para a resposta pronta
+  if (/\b(meu|minha|meus|minhas|eu|melhorar|me ajude|errei|operei)\b/.test(q)) return null;
   const words = q.trim().split(' ').length;
   const conceptual = /\b(o que e|o que sao|oque e|como identificar|como reconhecer|explique|explica|defina|significa|conceito|quais sao as fases|como funciona|como calcular|o que torna|qual a diferenca|diferenca entre|quais as regras|quais sao as regras|quais os tipos|quais sao os tipos|como usar|como ler)\b/.test(q);
   return conceptual || words <= 6 ? best : null;

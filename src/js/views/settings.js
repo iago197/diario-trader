@@ -27,7 +27,7 @@ async function aiSection() {
   const input = h('input', { type: 'password', value: key, placeholder: 'Cole aqui a chave (começa com AIza...)', style: { flex: 1, minWidth: '280px' }, autocomplete: 'off' });
   const status = h('span', { class: key ? 'pos' : 'muted' }, key ? '✓ Chave salva' : 'Sem chave: o trader de IA fica desligado');
   return h('div', { class: 'panel' },
-    h('h3', {}, 'Mentor Pavio: trader de IA (gratuito)'),
+    h('h3', {}, 'Pavio: trader de IA (gratuito)'),
     h('p', { class: 'muted' }, 'O trader usa a IA Gemini, do Google, no plano gratuito. Cada pessoa cria a própria chave; ela fica guardada só neste PC.'),
     h('ol', { class: 'steps' },
       h('li', {}, 'Abra o ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openExternal('https://aistudio.google.com/apikey'); } }, 'Google AI Studio'), ' e entre com sua conta Google.'),
@@ -43,7 +43,7 @@ async function aiSection() {
           const model = await testKey(k);
           await setKey(k);
           status.textContent = `✓ Funcionando (modelo ${model})`; status.className = 'pos';
-          toast('Mentor Pavio ativado.', 'ok');
+          toast('Pavio ativado.', 'ok');
         } catch (e) {
           status.textContent = 'Não funcionou: ' + (e.message || e); status.className = 'neg';
         }
