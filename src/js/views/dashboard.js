@@ -4,6 +4,7 @@ import { enrichedTrades, filterTrades, periodRange } from '../store.js';
 import { stats, groupBy } from '../calc.js';
 import { openTradeForm } from './tradeForm.js';
 import * as db from '../db.js';
+import { getPlan, todayStatus, weekRange } from '../plan.js';
 
 const state = { period: 'month', kind: 'real', calMonth: null };
 
@@ -23,6 +24,16 @@ export async function render(root) {
     return;
   }
 
+  const plan = await getPlan();
+  const st = plan.active ? todayStatus(all, plan) : null;
+  const dow = new Date().getDay(), hr = new Date().getHours();
+  const reviewDue = (dow === 5 && hr >= 17) || dow === 6 || dow === 0;
+  const reviewDone = reviewDue && !!(await db.getSetting('review:' + weekRange(Date.now() - (dow === 0 ? 864e5 : 0)).key, null));
+  const banners = [
+    st ? h('div', { class: 'callout ' + (st.level === 'stop' ? 'danger' : st.level === 'warn' ? '' : 'ok') },
+      h('b', {}, 'Hoje: '), `${money(st.result)} em ${st.count} trade(s). ${st.message} `, h('a', { href: '#/plano' }, 'Ver plano')) : null,
+    reviewDue && !reviewDone ? h('div', { class: 'callout info' }, h('b', {}, 'Revisão semanal: '), 'reserve 10 minutos para revisar a semana. ', h('a', { href: '#/plano?tab=revisao' }, 'Fazer agora')) : null,
+  ].filter(Boolean);
   const list = filterTrades(all, { kind: state.kind, ...periodRange(state.period) }).filter((t) => !t.open);
   const rows = list.map((t) => ({ ...t, net: t.netBRL, date: t.exitAt || t.entryAt }));
   const s = stats(rows);
@@ -49,7 +60,7 @@ export async function render(root) {
   const calRows = all.filter((t) => !t.open && (t.kind || 'real') === state.kind).map((t) => ({ ...t, net: t.netBRL, date: t.exitAt || t.entryAt }));
   const emoGroups = groupBy(rows.filter((t) => t.emotionBefore), (t) => t.emotionBefore).sort((a, b) => b.total - a.total);
 
-  root.replaceChildren(head, cards,
+  root.replaceChildren(head, ...banners, cards,
     h('div', { class: 'panel chart' }, h('h3', {}, 'Curva de capital (R$)'), equityChart(s.curve)),
     h('div', { class: 'grid-2' },
       h('div', { class: 'panel' }, h('h3', {}, 'Resultado por setup'), barList(setupGroups, (k) => { location.hash = '#/trades?setup=' + encodeURIComponent(k === 'Sem setup' ? '' : k); })),

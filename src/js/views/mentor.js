@@ -280,3 +280,16 @@ export function askMentorAboutConcept(c) {
   };
   location.hash = '#/mentor';
 }
+
+export function askMentorAboutReview(d, label) {
+  pending = {
+    title: `Revisão da semana ${label}`,
+    text: {
+      text: `Comente de forma didática a minha revisão semanal (${label}). Diga o que está bom, o que preocupa e sugira 1 ou 2 focos práticos para a próxima semana. Não dê sinal de entrada.\n\nResumo da semana: ${d.summary.join('; ')}\nO que funcionou: ${d.worked || '—'}\nO que vou repetir: ${d.repeat || '—'}\nO que vou cortar: ${d.cut || '—'}\nFoco da próxima semana: ${d.focus || '—'}\nNota de disciplina: ${d.rating || '—'}/5`,
+      display: `Comentário sobre a revisão da semana ${label}`,
+    },
+    images: [],
+    opts: { forceAI: true },
+  };
+  location.hash = '#/mentor';
+}

@@ -68,7 +68,7 @@ export async function render(root, params = {}) {
         h('td', { class: 'num ' + signClass(t.net) }, t.open ? '—' : money(t.net, t.currency)),
         h('td', { class: 'num ' + signClass(t.r) }, t.r != null ? fmt(t.r, 2) : '—'),
         h('td', {}, t.setup || h('span', { class: 'muted' }, '—')),
-        h('td', {}, t.followedPlan === 'sim' ? '✓' : t.followedPlan === 'nao' ? h('span', { class: 'neg' }, '✗') : ''),
+        h('td', {}, t.violations?.length ? h('span', { class: 'neg', title: t.violations.join('\n') }, '⚠ ' + t.violations.length) : t.followedPlan === 'sim' ? '✓' : t.followedPlan === 'nao' ? h('span', { class: 'neg' }, '✗') : ''),
         h('td', {}, t.source === 'profit' ? h('span', { class: 'tag', title: 'Importado do Profit' }, 'Profit') : ''),
       ))),
     ));
@@ -147,6 +147,7 @@ export async function openDetail(t, onChange = () => {}) {
         kv('Nota da execução', t.rating ? '★'.repeat(t.rating) : '—'),
         t.averaged ? kv('Preço médio', 'Sim (várias execuções)') : null,
       ),
+      t.violations?.length ? h('div', { class: 'callout danger' }, h('b', {}, 'Fora do plano'), h('ul', { style: { margin: '6px 0 0', paddingLeft: '18px' } }, t.violations.map((v) => h('li', {}, v)))) : null,
       t.notes ? [h('b', {}, 'Por que entrei'), h('div', { class: 'note' }, t.notes)] : null,
       t.lesson ? [h('b', {}, 'O que aprendi'), h('div', { class: 'note' }, t.lesson)] : null,
       imgs.length ? h('div', { class: 'big-shots' }, h('b', { style: { display: 'block', margin: '8px 0' } }, 'Prints'),

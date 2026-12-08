@@ -2,12 +2,17 @@
 import { h, modal, field, select, toast, toLocalInput, fromLocalInput, money, fmt, signClass, imagesFromPaste, shrinkImage, blobUrl, imageViewer, pickFile } from '../ui.js';
 import { loadCatalog, assetOrDefault, MARKETS, WYCKOFF_PHASES, TRENDS, SESSIONS, EMOTIONS } from '../assets.js';
 import { tradeResult } from '../calc.js';
-import { saveTrade } from '../store.js';
+import { saveTrade, enrichedTrades, enrich, usdRate } from '../store.js';
+import { getPlan, todayStatus, checkTrade, positionSize } from '../plan.js';
 import * as db from '../db.js';
 
 export async function openTradeForm(existing = null, onSaved = () => {}) {
   const catalog = await loadCatalog();
   const lastAsset = await db.getSetting('lastAsset', 'WIN');
+  const plan = await getPlan();
+  const rate = await usdRate();
+  const allTrades = await enrichedTrades();
+  const status = plan.active ? todayStatus(allTrades, plan) : null;
   const t = existing ? { ...existing } : {
     kind: 'real', side: 'C', assetCode: lastAsset, setup: '',
     entryAt: Date.now(), qty: 1, rating: 0, followedPlan: '', respectedStop: '',
@@ -69,8 +74,14 @@ export async function openTradeForm(existing = null, onSaved = () => {}) {
 
   const form = h('form', { class: 'trade-form', onsubmit: (e) => e.preventDefault() },
     assetList,
+    !existing && status && status.level !== 'ok' ? h('div', { class: 'callout ' + (status.level === 'stop' ? 'danger' : ''), style: { marginTop: 0 } },
+      h('b', {}, 'Plano de trading: '), status.message, ` Resultado de hoje: ${money(status.result)} · ${status.count} trade(s).`) : null,
     h('div', { class: 'row', style: { justifyContent: 'space-between', marginBottom: '14px' } }, kindSeg,
       h('span', { class: 'hint' }, 'Dica: Ctrl+V cola o print direto aqui')),
+    plan.active && plan.rules.trim() ? h('details', { class: 'more', open: !existing, style: { marginTop: 0, borderTop: 'none', paddingTop: 0, marginBottom: '12px' } },
+      h('summary', {}, 'Checklist do meu plano'),
+      h('div', { class: 'checks', id: 'rules-box' }, plan.rules.split('\n').map((r) => r.trim()).filter(Boolean).map((r, i) =>
+        h('label', { style: { display: 'flex' } }, h('input', { type: 'checkbox', name: 'rule', value: i, checked: existing?.checklist?.items?.includes(i) }), r)))) : null,
     h('div', { class: 'form-grid' },
       field('Ativo', inp('assetCode', 'text', t.assetCode, { list: 'asset-list', required: true, placeholder: 'WIN, WDO, ES, EURUSD...' })),
       field('Lado', sideBox),
@@ -138,6 +149,7 @@ export async function openTradeForm(existing = null, onSaved = () => {}) {
       emotionBefore: val('emotionBefore'), emotionAfter: val('emotionAfter'),
       followedPlan: val('followedPlan'), respectedStop: val('respectedStop'),
       news: val('news').trim(), notes: val('notes'), lesson: val('lesson'),
+      checklist: form.querySelector('#rules-box') ? { items: [...form.querySelectorAll('input[name=rule]:checked')].map((i) => Number(i.value)), total: form.querySelectorAll('input[name=rule]').length } : t.checklist,
     };
   }
 
@@ -157,7 +169,23 @@ export async function openTradeForm(existing = null, onSaved = () => {}) {
       h('div', {}, h('span', {}, 'Resultado líquido'), h('b', { class: signClass(r.net) }, r.open ? '—' : money(r.net, asset.currency))),
       h('div', {}, h('span', {}, 'Risco planejado'), h('b', {}, r.risk ? money(r.risk, asset.currency) : '—')),
       h('div', {}, h('span', {}, 'Resultado em R'), h('b', { class: signClass(r.r) }, r.r != null ? fmt(r.r, 2) + 'R' : '—')),
+      sizeCell(c, asset, r),
     );
+  }
+
+  // Calculadora integrada: quantidade pelo risco do plano
+  function sizeCell(c, asset, r) {
+    if (!plan.riskPerTrade || c.stop === '' || c.entryPrice === '') return h('div', {}, h('span', {}, 'Quantidade pelo risco'), h('b', { class: 'muted' }, 'preencha o stop'));
+    const ps = positionSize({ riskBRL: plan.riskPerTrade, entry: c.entryPrice, stop: c.stop, pointValue: asset.pointValue, currency: asset.currency, usdRate: rate, fractional: ['Forex', 'Cripto'].includes(asset.market) });
+    if (!ps) return h('div');
+    const riskBRL = r.risk != null ? (asset.currency === 'USD' ? r.risk * rate : r.risk) : null;
+    const over = plan.active && riskBRL != null && riskBRL > plan.riskPerTrade * 1.05;
+    return h('div', {},
+      h('span', {}, `Quantidade p/ risco de ${money(plan.riskPerTrade)}`),
+      h('b', { class: over ? 'neg' : '' }, fmt(ps.qty, 2)),
+      ps.qty > 0 && Number(c.qty) !== ps.qty ? h('button', { type: 'button', class: 'btn small', style: { marginLeft: '8px', padding: '2px 8px' }, onclick: () => { form.elements.qty.value = ps.qty; updatePreview(); } }, 'Usar') : null,
+      ps.qty === 0 ? h('small', { class: 'neg', style: { display: 'block' } }, 'stop largo demais: nem 1 contrato cabe no risco') : null,
+      over ? h('small', { class: 'neg', style: { display: 'block' } }, 'risco acima do plano') : null);
   }
   form.addEventListener('input', updatePreview);
   form.addEventListener('change', updatePreview);
@@ -206,7 +234,12 @@ export async function openTradeForm(existing = null, onSaved = () => {}) {
       c.grossOverride = null; // preços mudaram: passa a calcular pelo valor do ponto
     }
     if (c.exitPrice !== '' && !c.exitAt) c.exitAt = c.entryAt;
-    const saved = await saveTrade(c);
+    let saved = await saveTrade(c);
+    const violations = checkTrade(enrich(saved, catalog, rate), plan, allTrades, rate);
+    if (violations.length || (saved.violations && saved.violations.length)) {
+      saved = await saveTrade({ ...saved, violations, followedPlan: saved.followedPlan || (violations.length ? 'nao' : saved.followedPlan) });
+    }
+    if (violations.length) toast('Fora do plano: ' + violations.join('; '), 'err');
     for (const id of removed) await db.del('images', id);
     for (const a of added) await db.addImage(saved.id, a.blob, a.moment);
     await db.setSetting('lastAsset', saved.assetCode);

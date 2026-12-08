@@ -9,8 +9,9 @@ import * as studies from './views/studies.js';
 import * as mentor from './views/mentor.js';
 import * as settings from './views/settings.js';
 import * as library from './views/library.js';
+import * as plan from './views/plan.js';
 
-const routes = { inicio: dashboard, trades, estudos: studies, biblioteca: library, mentor, config: settings };
+const routes = { inicio: dashboard, trades, estudos: studies, biblioteca: library, plano: plan, mentor, config: settings };
 
 async function route() {
   const [path, query] = (location.hash.replace(/^#\/?/, '') || 'inicio').split('?');
@@ -52,6 +53,7 @@ async function init() {
   if (window.__TAURI__?.app?.getVersion) {
     window.__TAURI__.app.getVersion().then((v) => { window.APP_VERSION = v; }).catch(() => {});
   }
+  $('#btn-calc').addEventListener('click', () => plan.openCalculator());
   $('#btn-new-trade').addEventListener('click', () => openTradeForm(null, () => { refreshCurrent(); sidebarFoot(); }));
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n' && !anyModalOpen()) {

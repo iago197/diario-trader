@@ -17,6 +17,12 @@ Na primeira instalação, o Windows pode mostrar "O Windows protegeu o computado
 - Importação do Relatório de Performance do Profit (CSV)
 - Backup e restauração em um único arquivo .zip
 
+## Fase 2
+
+- Plano de trading: risco por trade, perda máxima e meta do dia, limite de trades, horário, ativos e setups permitidos, regras em checklist; alertas e marcação de trades fora do plano
+- Calculadora de posição (no registro do trade e avulsa), com alvos 1R/2R/3R
+- Revisão semanal guiada, com resumo automático e comentário do trader de IA
+
 ## Dados e privacidade
 
 Tudo fica no computador de quem usa. A chave da IA fica só no PC e não entra no backup. Nunca coloque relatórios reais, backups ou chaves neste repositório.
