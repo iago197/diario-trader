@@ -1,0 +1,151 @@
+// Desenha gráficos didáticos de candles com marcações (zonas, linhas, setas, rótulos).
+// Usado pela Biblioteca (exemplos prontos) e pelos exemplos que o trader de IA monta em JSON.
+
+const COLORS = {
+  pos: 'var(--pos)', neg: 'var(--neg)', accent: 'var(--accent)', warn: 'var(--warn)', muted: 'var(--muted)',
+  verde: 'var(--pos)', vermelho: 'var(--neg)', roxo: 'var(--accent)', amarelo: 'var(--warn)', cinza: 'var(--muted)',
+};
+const col = (c) => COLORS[c] || COLORS.accent;
+const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// Candle a partir de abertura/fechamento e pavios: [o, h, l, c]
+export function C(o, c, up = 0.5, down = 0.5) {
+  return [o, Math.max(o, c) + up, Math.min(o, c) - down, c];
+}
+
+// Gera candles percorrendo pontos de preço (pernas). Retorna candles e o índice do candle que fecha em cada ponto.
+export function legs(points, perLeg = 3, wick = 0.6, extra = {}) {
+  const candles = [];
+  const at = [0];
+  let prev = points[0];
+  for (let k = 1; k < points.length; k++) {
+    const a = points[k - 1], b = points[k];
+    const n = Array.isArray(perLeg) ? perLeg[k - 1] : perLeg;
+    for (let j = 1; j <= n; j++) {
+      const i = candles.length;
+      const jitter = ((i * 37) % 7 - 3) * 0.12 * Math.abs(b - a) / n;
+      const c = j === n ? b : a + ((b - a) * j) / n + jitter;
+      const w = wick * (0.6 + ((i * 53) % 5) / 6);
+      candles.push(C(prev, c, w, w * 0.9));
+      prev = c;
+    }
+    at.push(candles.length - 1);
+  }
+  // pavios extras em pontos específicos (ex.: SC, Spring, UTAD)
+  for (const [k, v] of Object.entries(extra)) {
+    const i = at[+k];
+    if (candles[i]) {
+      if (v.down) candles[i][2] -= v.down;
+      if (v.up) candles[i][1] += v.up;
+    }
+  }
+  return { candles, at };
+}
+
+export function mirror(ex, K) {
+  const m = (p) => K - p;
+  return {
+    ...ex,
+    candles: ex.candles.map(([o, h, l, c]) => [m(o), m(l), m(h), m(c)]),
+    marks: ex.marks.map((mk) => {
+      const r = { ...mk };
+      if ('price' in r) r.price = m(r.price);
+      if ('top' in r) { r.top = m(mk.bottom); r.bottom = m(mk.top); }
+      if (r.at) r.at = [r.at[0], m(r.at[1])];
+      if (r.from && Array.isArray(r.from)) r.from = [r.from[0], m(r.from[1])];
+      if (r.to && Array.isArray(r.to)) r.to = [r.to[0], m(r.to[1])];
+      if (r.pos) r.pos = r.pos === 'above' ? 'below' : r.pos === 'below' ? 'above' : r.pos;
+      if (r.color === 'pos') r.color = 'neg'; else if (r.color === 'neg') r.color = 'pos';
+      return r;
+    }),
+  };
+}
+
+// Valida e normaliza um exemplo vindo da IA (para não quebrar a tela com dados estranhos).
+export function sanitizeExample(raw) {
+  if (!raw || !Array.isArray(raw.candles)) return null;
+  const candles = raw.candles.slice(0, 80).map((k) => (Array.isArray(k) ? k.slice(0, 4).map(Number) : null))
+    .filter((k) => k && k.length === 4 && k.every(isFinite))
+    .map(([o, h, l, c]) => [o, Math.max(h, o, c), Math.min(l, o, c), c]);
+  if (candles.length < 3) return null;
+  const marks = Array.isArray(raw.marks) ? raw.marks.slice(0, 20) : [];
+  return { title: String(raw.title || '').slice(0, 80), candles, marks };
+}
+
+export function renderChart(ex, { width = 720, height = 340 } = {}) {
+  const { candles, marks = [] } = ex;
+  const n = candles.length;
+  const P = { l: 14, r: 120, t: (ex.title ? 34 : 16) + (marks.some((m) => m.type === 'band') ? 22 : 0), b: 18 };
+  const prices = candles.flatMap((k) => [k[1], k[2]]);
+  for (const mk of marks) {
+    if ('price' in mk) prices.push(+mk.price);
+    if ('top' in mk) prices.push(+mk.top, +mk.bottom);
+    if (mk.at) prices.push(+mk.at[1]);
+  }
+  let lo = Math.min(...prices.filter(isFinite)), hi = Math.max(...prices.filter(isFinite));
+  const pad = (hi - lo) * 0.1 || 1;
+  lo -= pad; hi += pad;
+  const cw = (width - P.l - P.r) / n;
+  const X = (i) => P.l + (Math.max(0, Math.min(n - 1, i)) + 0.5) * cw;
+  const XE = (i) => (i === 'end' || i == null ? width - P.r : X(i));
+  const Y = (p) => P.t + (1 - (p - lo) / (hi - lo)) * (height - P.t - P.b);
+  const out = [];
+  // rótulos à direita não podem se sobrepor
+  const used = [];
+  const freeY = (y) => { let t = y; for (let k = 0; k < 8 && used.some((u) => Math.abs(u - t) < 14); k++) t += 14; used.push(t); return t; };
+  out.push(`<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" class="edu-chart" role="img" aria-label="${esc(ex.title || 'Exemplo de gráfico')}">`);
+  out.push(`<rect x="0" y="0" width="${width}" height="${height}" rx="10" fill="var(--panel-2)"/>`);
+  if (ex.title) out.push(`<text x="${P.l + 4}" y="22" font-size="14" font-weight="600" fill="var(--text)">${esc(ex.title)}</text>`);
+  // zonas atrás dos candles
+  for (const mk of marks.filter((m) => m.type === 'zone')) {
+    const x1 = X(mk.from ?? 0) - cw / 2, x2 = mk.to === 'end' || mk.to == null ? width - P.r : X(mk.to) + cw / 2;
+    const y1 = Y(Math.max(mk.top, mk.bottom)), y2 = Y(Math.min(mk.top, mk.bottom));
+    out.push(`<rect x="${x1}" y="${y1}" width="${Math.max(2, x2 - x1)}" height="${Math.max(2, y2 - y1)}" fill="${col(mk.color)}" fill-opacity="0.16" stroke="${col(mk.color)}" stroke-opacity="0.7" stroke-dasharray="4 3"/>`);
+    if (mk.label) {
+      if (mk.to === 'end' || mk.to == null) out.push(`<text x="${x2 + 6}" y="${freeY((y1 + y2) / 2 + 4)}" font-size="12" font-weight="600" fill="${col(mk.color)}">${esc(mk.label)}</text>`);
+      else out.push(`<text x="${x1 + 3}" y="${y1 - 5}" font-size="12" font-weight="600" fill="${col(mk.color)}">${esc(mk.label)}</text>`);
+    }
+  }
+  // candles
+  const bw = Math.max(2, Math.min(14, cw * 0.62));
+  candles.forEach(([o, h, l, c], i) => {
+    const up = c >= o;
+    const color = up ? 'var(--pos)' : 'var(--neg)';
+    out.push(`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(h)}" y2="${Y(l)}" stroke="${color}" stroke-width="1.3"/>`);
+    const yTop = Y(Math.max(o, c)), yBot = Y(Math.min(o, c));
+    out.push(`<rect x="${X(i) - bw / 2}" y="${yTop}" width="${bw}" height="${Math.max(1.2, yBot - yTop)}" fill="${color}" rx="1"/>`);
+  });
+  // linhas, setas, pontos e rótulos por cima
+  for (const mk of marks) {
+    if (mk.type === 'line') {
+      const x1 = X(mk.from ?? 0), x2 = XE(mk.to), y = Y(mk.price);
+      out.push(`<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" stroke="${col(mk.color)}" stroke-width="1.6" ${mk.dash === false ? '' : 'stroke-dasharray="6 4"'}/>`);
+      if (mk.label) {
+        if (mk.to === 'end' || mk.to == null) out.push(`<text x="${x2 + 6}" y="${freeY(y + 4)}" font-size="12" font-weight="600" fill="${col(mk.color)}">${esc(mk.label)}</text>`);
+        else out.push(`<text x="${x2 + 4}" y="${y - 5}" font-size="11.5" font-weight="600" text-anchor="end" fill="${col(mk.color)}">${esc(mk.label)}</text>`);
+      }
+    } else if (mk.type === 'arrow' && Array.isArray(mk.from) && Array.isArray(mk.to)) {
+      const [x1, y1, x2, y2] = [X(mk.from[0]), Y(mk.from[1]), X(mk.to[0]), Y(mk.to[1])];
+      const ang = Math.atan2(y2 - y1, x2 - x1), s = 8;
+      const c = col(mk.color);
+      out.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2"/>`);
+      out.push(`<path d="M${x2},${y2} L${x2 - s * Math.cos(ang - 0.45)},${y2 - s * Math.sin(ang - 0.45)} L${x2 - s * Math.cos(ang + 0.45)},${y2 - s * Math.sin(ang + 0.45)} Z" fill="${c}"/>`);
+      if (mk.label) out.push(`<text x="${(x1 + x2) / 2 + 6}" y="${(y1 + y2) / 2}" font-size="12" fill="${c}">${esc(mk.label)}</text>`);
+    } else if (mk.type === 'dot' && mk.at) {
+      const x = X(mk.at[0]), y = Y(mk.at[1]);
+      const below = mk.pos === 'below';
+      out.push(`<circle cx="${x}" cy="${y}" r="3.5" fill="${col(mk.color)}"/>`);
+      if (mk.text) out.push(`<text x="${x}" y="${below ? y + 17 : y - 8}" font-size="11.5" font-weight="700" text-anchor="middle" fill="${col(mk.color)}">${esc(mk.text)}</text>`);
+    } else if (mk.type === 'label' && mk.at) {
+      const x = X(mk.at[0]), y = Y(mk.at[1]);
+      out.push(`<text x="${x}" y="${mk.pos === 'below' ? y + 16 : y - 8}" font-size="12" text-anchor="middle" fill="${col(mk.color || 'muted')}">${esc(mk.text)}</text>`);
+    } else if (mk.type === 'band' && mk.text) {
+      // rótulo de fase no topo, entre dois índices
+      const x1 = X(mk.from) - cw / 2, x2 = X(mk.to) + cw / 2;
+      out.push(`<line x1="${x1 + 2}" x2="${x2 - 2}" y1="${P.t - 4}" y2="${P.t - 4}" stroke="var(--muted)" stroke-width="1"/>`);
+      out.push(`<text x="${(x1 + x2) / 2}" y="${P.t - 8}" font-size="11" text-anchor="middle" fill="var(--muted)">${esc(mk.text)}</text>`);
+    }
+  }
+  out.push('</svg>');
+  return out.join('');
+}

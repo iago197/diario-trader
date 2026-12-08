@@ -12,7 +12,8 @@ Na primeira instalação, o Windows pode mostrar "O Windows protegeu o computado
 - Lista com filtros, detalhe do trade e exportação em CSV
 - Painel: resultado, acerto, payoff, expectativa, fator de lucro, drawdown, R médio, curva de capital, resultado por setup, ativo, horário, dia da semana e emoção, calendário
 - Caderno de estudos com prints e etiquetas
-- Trader de IA (Gemini, plano gratuito, chave do próprio usuário): chat, análise de print e revisão de trade
+- Trader de IA (Gemini, plano gratuito, chave do próprio usuário): chat, análise de print com marcações desenhadas no gráfico, exemplos em gráfico e revisão de trade
+- Biblioteca de conceitos (Order Block, FVG, BOS/CHoCH, liquidez, premium/desconto, Wyckoff, Spring, gestão de risco, estatística) com gráficos-exemplo prontos, que responde perguntas conceituais sem gastar IA
 - Importação do Relatório de Performance do Profit (CSV)
 - Backup e restauração em um único arquivo .zip
 

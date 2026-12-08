@@ -8,8 +8,9 @@ import * as trades from './views/trades.js';
 import * as studies from './views/studies.js';
 import * as mentor from './views/mentor.js';
 import * as settings from './views/settings.js';
+import * as library from './views/library.js';
 
-const routes = { inicio: dashboard, trades, estudos: studies, mentor, config: settings };
+const routes = { inicio: dashboard, trades, estudos: studies, biblioteca: library, mentor, config: settings };
 
 async function route() {
   const [path, query] = (location.hash.replace(/^#\/?/, '') || 'inicio').split('?');
@@ -37,12 +38,12 @@ async function sidebarFoot() {
   const count = (await db.getAll('trades')).length;
   const days = last ? Math.floor((Date.now() - last) / 864e5) : null;
   const foot = $('#sidebar-foot');
-  foot.replaceChildren(
+  foot.replaceChildren(...[
     h('div', {}, `${count} trade${count === 1 ? ' registrado' : 's registrados'}`),
     count && (days == null || days >= 7)
       ? h('a', { href: '#/config', style: { color: 'var(--warn)' } }, days == null ? '⚠ Nenhum backup feito' : `⚠ Último backup há ${days} dias`)
       : last ? h('div', {}, 'Backup em dia ✓') : null,
-    h('div', { style: { marginTop: '6px' } }, 'Conteúdo educacional, não é recomendação de investimento.'));
+    h('div', { style: { marginTop: '6px' } }, 'Conteúdo educacional, não é recomendação de investimento.')].filter(Boolean));
 }
 
 async function init() {

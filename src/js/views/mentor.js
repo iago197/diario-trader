@@ -4,6 +4,10 @@ import { ask, friendlyError, getKey } from '../ai.js';
 import { enrichedTrades } from '../store.js';
 import { stats, groupBy } from '../calc.js';
 import * as db from '../db.js';
+import { matchConcept, getConcept } from '../library.js';
+import { renderChart, sanitizeExample } from '../chartsvg.js';
+import { parseAnswer, drawAnnotations, sanitizeMarks } from '../annotate.js';
+import { saveStudy } from '../store.js';
 
 let currentId = null;
 let pending = null; // conversa iniciada a partir de um trade ou estudo
@@ -14,6 +18,7 @@ const SUGGESTIONS = [
   'Qual a diferença entre BOS e CHoCH?',
   'Como identificar um Fair Value Gap de qualidade?',
   'Como calcular o tamanho da posição pelo risco?',
+  'Como funciona uma captura de liquidez?',
   'Como lidar com a vontade de recuperar uma perda?',
 ];
 
@@ -24,7 +29,7 @@ export async function render(root) {
     const chat = await newChat(p.title);
     currentId = chat.id;
     await draw(root, await db.getAll('chats'));
-    await send(root, p.text, p.images);
+    await send(root, p.text, p.images, p.opts || {});
     return;
   }
   if (!currentId || !chats.some((c) => c.id === currentId)) currentId = chats[0]?.id || null;
@@ -60,10 +65,10 @@ async function draw(root, chats) {
     msgs.append(h('div', { class: 'empty' },
       h('h3', {}, 'Trader Mentor'),
       h('p', {}, 'Tire dúvidas de Wyckoff, SMC, análise técnica, gestão de risco e psicologia, ou cole um print com a sua marcação para uma análise didática.'),
-      hasKey ? h('div', { class: 'suggestions' }, SUGGESTIONS.map((s) => h('button', { onclick: () => send(root, s, []) }, s)))
-        : h('div', { class: 'callout' }, 'Para conversar, cole a sua chave gratuita do Google AI Studio em ', h('a', { href: '#/config' }, 'Configurações'), '. Leva 1 minuto.')));
+      h('div', { class: 'suggestions' }, SUGGESTIONS.map((s) => h('button', { onclick: () => send(root, s, []) }, s))),
+      hasKey ? null : h('div', { class: 'callout', style: { marginTop: '14px' } }, 'As perguntas da Biblioteca funcionam sem chave. Para análises de print e perguntas livres, cole a sua chave gratuita do Google AI Studio em ', h('a', { href: '#/config' }, 'Configurações'), '.')));
   } else {
-    for (const m of chat.messages) msgs.append(await bubble(m));
+    for (const m of chat.messages) msgs.append(await bubble(root, m));
   }
 
   const attached = [];
@@ -73,7 +78,7 @@ async function draw(root, chats) {
     h('button', { class: 'x', onclick: () => { attached.splice(i, 1); drawThumbs(); } }, '✕'))));
   const addImg = async (f) => { attached.push(await shrinkImage(f, 1600)); drawThumbs(); };
 
-  const ta = h('textarea', { placeholder: 'Pergunte algo ou cole um print (Ctrl+V)... Enter envia, Shift+Enter quebra a linha', rows: 2 });
+  const ta = h('textarea', { placeholder: 'Pergunte algo ou cole um print (Ctrl+V) para o trader marcar o gráfico... Enter envia', rows: 2 });
   const go = () => {
     const text = ta.value.trim();
     if (!text && !attached.length) return;
@@ -88,40 +93,88 @@ async function draw(root, chats) {
       h('div', { class: 'row', style: { flex: '1', minWidth: '0', flexWrap: 'nowrap' } },
         h('button', { class: 'btn small', onclick: async () => { const f = await pickFile('image/*'); if (f) addImg(f); } }, '📎 Anexar print'),
         h('span', { class: 'disclaimer' }, 'Conteúdo educacional. Não é recomendação de investimento. Não envie prints com saldo ou dados da conta.')),
-      h('button', { class: 'btn primary', id: 'send-btn', onclick: go, disabled: !hasKey }, 'Enviar')));
+      h('button', { class: 'btn primary', id: 'send-btn', onclick: go }, 'Enviar')));
 
   root.replaceChildren(
     h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, 'Trader de IA'), h('div', { class: 'sub' }, 'Mentor didático de Wyckoff, SMC e análise técnica'))),
     h('div', { class: 'chat-layout' }, list, h('div', { class: 'chat' }, msgs, composer)));
-  msgs.scrollTop = msgs.scrollHeight;
-  if (hasKey) ta.focus();
+  // mostra o começo da última resposta (respostas com gráfico são longas)
+  const last = msgs.lastElementChild;
+  msgs.scrollTop = last && last.classList.contains('model') ? Math.max(0, last.offsetTop - msgs.offsetTop - 12) : msgs.scrollHeight;
+  ta.focus();
 }
 
-async function bubble(m) {
+async function bubble(root, m) {
+  if (m.role === 'library') {
+    const c = getConcept(m.conceptId);
+    if (!c) return h('div', { class: 'msg model' }, m.text || '');
+    return h('div', { class: 'msg model lib' },
+      h('div', { class: 'lib-badge' }, '📚 Biblioteca · resposta pronta, sem usar IA'),
+      h('div', { html: renderMarkdown(c.text) }),
+      c.charts.map((f) => h('div', { class: 'edu-wrap', html: renderChart(f()) })),
+      h('div', { class: 'row', style: { marginTop: '10px' } },
+        h('button', { class: 'btn small', onclick: () => send(root, { text: `Aprofunde a explicação sobre ${c.title} com exemplos práticos de como eu aplico isso no day trade, e mostre um exemplo diferente do da biblioteca.`, display: `Aprofundar: ${c.title}` }, [], { forceAI: true }) }, '✦ Aprofundar com o trader de IA'),
+        h('a', { class: 'btn small ghost', href: '#/biblioteca?c=' + c.id }, 'Abrir na Biblioteca')));
+  }
   const imgs = [];
   for (const id of m.imageIds || []) {
     const img = await db.get('images', id);
-    if (img) imgs.push(h('img', { src: blobUrl(img.blob), onclick: () => imageViewer(img.blob) }));
+    if (img) imgs.push(img);
   }
-  if (m.role === 'model') return h('div', { class: 'msg model', html: renderMarkdown(m.text) });
-  return h('div', { class: 'msg user' }, imgs, m.display || m.text);
+  if (m.role !== 'model') {
+    return h('div', { class: 'msg user' }, imgs.map((i) => h('img', { src: blobUrl(i.blob), onclick: () => imageViewer(i.blob) })), m.display || m.text);
+  }
+  const p = parseAnswer(m.text);
+  const parts = [h('div', { html: renderMarkdown(p.clean) })];
+  for (const id of [...new Set(p.concepts)]) {
+    const c = getConcept(id);
+    if (c) c.charts.forEach((f) => parts.push(h('div', { class: 'edu-wrap', html: renderChart(f()) })));
+  }
+  for (const raw of p.examples) {
+    const ex = sanitizeExample(raw);
+    if (ex) parts.push(h('div', { class: 'edu-wrap', html: renderChart(ex) }));
+  }
+  if (imgs.length) {
+    parts.push(h('div', { class: 'annotated' },
+      imgs.map((i) => h('img', { src: blobUrl(i.blob), onclick: () => imageViewer(i.blob), title: 'Clique para ampliar' })),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn small', onclick: async () => {
+          const st = await saveStudy({ title: 'Análise do trader de IA', asset: '', date: Date.now(), tags: ['Análise da IA'], notes: p.clean });
+          for (const i of imgs) await db.addImage(st.id, i.blob, 'estudo');
+          toast('Salvo em Estudos.', 'ok');
+        } }, 'Salvar nos estudos'),
+        h('span', { class: 'disclaimer' }, 'Marcações aproximadas, só para estudo.'))));
+  }
+  return h('div', { class: 'msg model' }, parts);
 }
 
-async function send(root, text, images) {
-  if (!(await getKey())) { toast('Cole sua chave da IA em Configurações.', 'err'); location.hash = '#/config'; return; }
+async function send(root, text, images, { forceAI = false } = {}) {
+  const plain = typeof text === 'string' ? text : text.text;
   let chat = currentId ? await db.get('chats', currentId) : null;
   if (!chat) { chat = await newChat(); currentId = chat.id; }
+
+  // 1) Pergunta conceitual que a Biblioteca responde: resposta pronta, sem gastar IA.
+  const concept = !forceAI && !images.length ? matchConcept(plain) : null;
+  if (!concept && !(await getKey())) { toast('Esta pergunta precisa do trader de IA. Cole sua chave em Configurações.', 'err'); location.hash = '#/config'; return; }
+
   const imageIds = [];
   for (const b of images) imageIds.push((await db.addImage(chat.id, b, 'chat')).id);
-  const userMsg = { role: 'user', text: text.text || text, display: text.display, imageIds, at: Date.now() };
+  const userMsg = { role: 'user', text: plain, display: text.display, imageIds, at: Date.now() };
   chat.messages.push(userMsg);
   if (chat.title === 'Nova conversa') chat.title = (userMsg.display || userMsg.text).slice(0, 48);
   chat.updatedAt = Date.now();
+
+  if (concept) {
+    chat.messages.push({ role: 'library', conceptId: concept.id, text: concept.text, at: Date.now() });
+    await db.put('chats', chat);
+    await draw(root, await db.getAll('chats'));
+    return;
+  }
   await db.put('chats', chat);
   await draw(root, await db.getAll('chats'));
 
   const box = document.getElementById('msgs');
-  const thinking = h('div', { class: 'msg model thinking' }, 'O trader está analisando...');
+  const thinking = h('div', { class: 'msg model thinking' }, images.length ? 'O trader está analisando o print e marcando o gráfico...' : 'O trader está pensando...');
   box?.append(thinking);
   if (box) box.scrollTop = box.scrollHeight;
   const btn = document.getElementById('send-btn');
@@ -130,16 +183,32 @@ async function send(root, text, images) {
   try {
     // histórico: últimas 12 mensagens, imagens só das 4 mais recentes que tiverem imagem
     const recent = chat.messages.slice(-12);
-    const withImgIdx = recent.map((m, i) => (m.imageIds?.length ? i : -1)).filter((i) => i >= 0).slice(-4);
+    const withImgIdx = recent.map((m, i) => (m.role === 'user' && m.imageIds?.length ? i : -1)).filter((i) => i >= 0).slice(-4);
     const payload = [];
     for (let i = 0; i < recent.length; i++) {
       const m = recent[i];
+      if (m.role === 'library') { payload.push({ role: 'model', text: m.text, images: [] }); continue; }
       const blobs = [];
       if (withImgIdx.includes(i)) for (const id of m.imageIds) { const img = await db.get('images', id); if (img) blobs.push(img.blob); }
-      payload.push({ role: m.role, text: m.text, images: blobs });
+      const t = m.role === 'model' ? parseAnswer(m.text).clean : m.text;
+      payload.push({ role: m.role, text: t, images: blobs });
     }
     const { text: answer } = await ask(payload, await studentContext());
-    chat.messages.push({ role: 'model', text: answer, at: Date.now() });
+    const modelMsg = { role: 'model', text: answer, at: Date.now(), imageIds: [] };
+    // 2) Marcações no print: desenha por cima da imagem enviada e guarda o resultado.
+    const parsed = parseAnswer(answer);
+    if (parsed.marks && userMsg.imageIds.length) {
+      try {
+        const marks = sanitizeMarks(parsed.marks);
+        const srcId = userMsg.imageIds[Math.min(marks.imagem, userMsg.imageIds.length) - 1];
+        const src = await db.get('images', srcId);
+        if (src && marks.itens.length) {
+          const drawn = await drawAnnotations(src.blob, marks);
+          if (drawn) modelMsg.imageIds.push((await db.addImage(chat.id, drawn, 'marcado')).id);
+        }
+      } catch (err) { console.warn('marcações', err); }
+    }
+    chat.messages.push(modelMsg);
   } catch (e) {
     const msg = e.code === 'nokey' ? 'Cole sua chave da IA em Configurações.' : friendlyError(e);
     chat.messages.push({ role: 'model', text: '⚠️ ' + msg, at: Date.now(), error: true });
@@ -198,6 +267,16 @@ export function askMentorAboutStudy(s, imgs = []) {
       display: `Análise do estudo "${s.title || s.asset || 'sem título'}"`,
     },
     images: imgs.slice(0, 4).map((i) => i.blob),
+  };
+  location.hash = '#/mentor';
+}
+
+export function askMentorAboutConcept(c) {
+  pending = {
+    title: `Conceito: ${c.title}`,
+    text: { text: `Aprofunde a explicação sobre ${c.title} com exemplos práticos de aplicação no day trade (B3, Forex, cripto ou futuros americanos), e mostre um exemplo diferente do da biblioteca.`, display: `Aprofundar: ${c.title}` },
+    images: [],
+    opts: { forceAI: true },
   };
   location.hash = '#/mentor';
 }

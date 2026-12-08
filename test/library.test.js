@@ -1,0 +1,37 @@
+// Testes da Biblioteca e da leitura das respostas do trader de IA.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { CONCEPTS, matchConcept } from '../src/js/library.js';
+import { parseAnswer, sanitizeMarks } from '../src/js/annotate.js';
+import { renderChart, sanitizeExample } from '../src/js/chartsvg.js';
+
+test('todos os gráficos da biblioteca são válidos', () => {
+  for (const c of CONCEPTS) for (const f of c.charts) {
+    const ex = f();
+    for (const [o, hi, lo, cl] of ex.candles) assert.ok(hi >= Math.max(o, cl) && lo <= Math.min(o, cl), c.id);
+    assert.match(renderChart(ex), /^<svg/);
+  }
+});
+
+test('perguntas conceituais vão para a biblioteca', () => {
+  assert.equal(matchConcept('O que é um Order Block e o que o torna válido?').id, 'order-block');
+  assert.equal(matchConcept('Qual a diferença entre BOS e CHoCH?').id, 'bos-choch');
+  assert.equal(matchConcept('fvg').id, 'fvg');
+  assert.equal(matchConcept('Como calcular o tamanho da posição pelo risco?').id, 'gestao-risco');
+  assert.equal(matchConcept('Hoje operei um OB no WIN às 10h, entrei atrasado e tomei stop, o que fiz de errado na execução?'), null);
+  assert.equal(matchConcept('Como lidar com a vontade de recuperar uma perda?'), null);
+});
+
+test('separa texto, conceitos, gráfico e marcações', () => {
+  const r = parseAnswer('Texto\n\n[[conceito:fvg]]\n\n```grafico\n{"candles":[[1,2,0.5,1.5],[1.5,2,1,1.8],[1.8,2.2,1.6,2]],"marks":[]}\n```\n\n```marcacoes\n{"imagem":1,"itens":[{"tipo":"zona","box_2d":[1,2,3,4]}]}\n```');
+  assert.equal(r.clean, 'Texto');
+  assert.deepEqual(r.concepts, ['fvg']);
+  assert.equal(sanitizeExample(r.examples[0]).candles.length, 3);
+  assert.equal(sanitizeMarks(r.marks).itens.length, 1);
+});
+
+test('bloco inválido não quebra', () => {
+  const r = parseAnswer('Oi\n```marcacoes\n{quebrado\n```');
+  assert.equal(r.clean, 'Oi');
+  assert.equal(r.marks, null);
+});
