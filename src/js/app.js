@@ -57,7 +57,7 @@ async function init() {
   }
   $('#btn-calc').addEventListener('click', () => plan.openCalculator());
   const themeBtn = $('#btn-theme');
-  const drawTheme = () => { themeBtn.textContent = document.documentElement.dataset.theme === 'light' ? '🌙 Tema escuro' : '☀️ Tema claro'; };
+  const drawTheme = () => { themeBtn.setAttribute('aria-checked', String(document.documentElement.dataset.theme === 'light')); };
   drawTheme();
   window.addEventListener('theme-changed', drawTheme);
   themeBtn.addEventListener('click', async () => {
