@@ -9,6 +9,8 @@
   --accent: #3ba7ff;
   --accent-2: #9cc9ff;
   --accent-soft: rgba(59, 167, 255, 0.14);
+  --sel: var(--accent-soft);
+  --hover: var(--panel-2);
   --logo-bg: #0b1220;
   --mascot-ink: #0b1220;
   --mascot-outline: #ffffff;
@@ -35,6 +37,8 @@
   --accent: #2f4ba8;
   --accent-2: #6f86d6;
   --accent-soft: #d6e0f7;
+  --sel: #75baf8;
+  --hover: #b5dafb;
   --logo-bg: #f6f3ec;
   --mascot-ink: #f6f3ec;
   --mascot-outline: #111111;
@@ -61,8 +65,10 @@ a { color: var(--accent); }
 .brand small { color: var(--muted); font-size: 11px; }
 #nav { display: flex; flex-direction: column; gap: 2px; }
 #nav a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; color: var(--text); text-decoration: none; }
-#nav a:hover { background: var(--panel-2); }
-#nav a.active { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+#nav a:hover { background: var(--hover); }
+#nav a:focus { outline: none; }
+#nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#nav a.active, #nav a.active:hover { background: var(--sel); color: var(--text); font-weight: 600; }
 #nav .ico { width: 18px; text-align: center; color: var(--muted); }
 #nav a.active .ico { color: var(--accent); }
 .sidebar-foot { margin-top: auto; font-size: 12px; color: var(--muted); padding: 0 6px; line-height: 1.5; }
@@ -103,7 +109,7 @@ main { overflow: auto; padding: 24px 28px 40px; outline: none; }
 /* Segmentos (filtros de período) */
 .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 2px; }
 .seg button { border: none; background: none; padding: 6px 11px; border-radius: 6px; cursor: pointer; color: var(--muted); }
-.seg button.on { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+.seg button.on { background: var(--sel); color: var(--text); font-weight: 600; }
 
 /* Tabelas */
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -111,7 +117,7 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--lin
 th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
 td.num, th.num { text-align: right; }
 tbody tr.click { cursor: pointer; }
-tbody tr.click:hover { background: var(--panel-2); }
+tbody tr.click:hover { background: var(--hover); }
 .table-wrap { overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 
 .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
@@ -191,8 +197,8 @@ details.more summary { cursor: pointer; color: var(--accent); font-weight: 600; 
 .chat-layout { display: grid; grid-template-columns: 240px 1fr; gap: 16px; height: calc(100vh - 130px); }
 .chat-list { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: auto; padding: 8px; }
 .chat-list .item { padding: 8px 10px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; gap: 6px; }
-.chat-list .item:hover { background: var(--panel-2); }
-.chat-list .item.on { background: var(--accent-soft); }
+.chat-list .item:hover { background: var(--hover); }
+.chat-list .item.on { background: var(--sel); }
 .chat-list .item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; min-height: 0; }
 .msgs { flex: 1; overflow: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
@@ -335,9 +341,9 @@ select option { background: var(--panel); color: var(--text); }
 [data-theme="dark"] .theme-switch .t-dark, :root:not([data-theme="light"]) .theme-switch .t-dark, [data-theme="light"] .theme-switch .t-light { color: #ffffff; }
 
 /* Estados de passar o mouse e selecionado, iguais nos dois temas */
-.seg button:hover:not(.on) { background: var(--panel-2); color: var(--text); }
-.btn:hover { background: var(--accent-soft); }
+.seg button:hover:not(.on) { background: var(--hover); color: var(--text); }
+.btn:hover { background: var(--hover); }
 .btn.primary:hover { background: var(--accent); }
 .btn.danger:hover { background: color-mix(in srgb, var(--neg) 10%, transparent); }
-.suggestions button:hover { background: var(--accent-soft); }
+.suggestions button:hover { background: var(--hover); }
 .study:hover { box-shadow: 0 0 0 1px var(--accent); }
