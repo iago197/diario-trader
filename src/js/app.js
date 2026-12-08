@@ -56,6 +56,17 @@ async function init() {
     window.__TAURI__.app.getVersion().then((v) => { window.APP_VERSION = v; }).catch(() => {});
   }
   $('#btn-calc').addEventListener('click', () => plan.openCalculator());
+  const themeBtn = $('#btn-theme');
+  const drawTheme = () => { themeBtn.textContent = document.documentElement.dataset.theme === 'light' ? '🌙 Tema escuro' : '☀️ Tema claro'; };
+  drawTheme();
+  window.addEventListener('theme-changed', drawTheme);
+  themeBtn.addEventListener('click', async () => {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    await db.setSetting('theme', next);
+    drawTheme();
+    if (location.hash.startsWith('#/config')) route();
+  });
   $('#btn-new-trade').addEventListener('click', () => openTradeForm(null, () => { refreshCurrent(); sidebarFoot(); }));
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n' && !anyModalOpen()) {

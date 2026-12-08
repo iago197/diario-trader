@@ -38,8 +38,8 @@
   --logo-bg: #f6f3ec;
   --mascot-ink: #f6f3ec;
   --mascot-outline: #111111;
-  --mascot-face: #ffffff;
-  --mascot-glint: #1c1b18;
+  --mascot-face: #111111;
+  --mascot-glint: #ffffff;
   --pos: #0f9d69;
   --neg: #d63655;
   --shadow: 0 10px 30px rgba(20, 20, 40, 0.12);
@@ -324,3 +324,5 @@ select option { background: var(--panel); color: var(--text); }
 .msg-row.model .avatar svg { width: 34px; height: 42px; }
 .msg-row.model .avatar .pavio.thinking { width: 46px; height: 58px; }
 .msg-row.model .avatar:has(.thinking) { width: 46px; }
+
+.theme-btn { width: 100%; justify-content: center; display: flex; gap: 8px; align-items: center; }

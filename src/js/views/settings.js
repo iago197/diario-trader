@@ -204,6 +204,7 @@ async function prefsSection() {
       h('div', { class: 'seg' }, [['dark', 'Escuro'], ['light', 'Claro']].map(([v, l]) => h('button', { class: theme === v ? 'on' : '', onclick: async (e) => {
         await db.setSetting('theme', v);
         document.documentElement.dataset.theme = v;
+        window.dispatchEvent(new Event('theme-changed'));
         e.target.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === e.target));
       } }, l)))));
 }
