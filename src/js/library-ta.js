@@ -499,20 +499,6 @@ São **regiões**, não linhas exatas. Quanto mais vezes testadas e quanto mais 
 **Na B3:** prefira o volume de contratos ou financeiro do próprio ativo (WIN, WDO). Em Forex à vista, o volume é só de ticks da corretora.`,
   },
   {
-    id: 'osciladores', title: 'IFR, estocástico e MACD', category: 'Análise técnica', tags: ['Análise técnica', 'Indicadores'],
-    keywords: ['ifr', 'rsi', 'estocastico', 'stochastic', 'macd', 'divergencia', 'sobrecomprado', 'sobrevendido', 'oscilador', 'osciladores'],
-    charts: [],
-    text: `Osciladores medem a **força** e a velocidade do movimento.
-
-- **IFR (RSI):** vai de 0 a 100. Acima de 70 = sobrecomprado; abaixo de 30 = sobrevendido. Em tendência forte, ele pode ficar muito tempo nessas regiões.
-- **Estocástico:** compara o fechamento com a faixa de preços recente; mais sensível que o IFR.
-- **MACD:** diferença entre duas médias exponenciais (12 e 26) e uma linha de sinal (9). Cruzamentos e o histograma mostram aceleração ou perda de força.
-
-**Divergência:** o preço faz um topo mais alto e o oscilador faz um topo mais baixo (divergência de baixa), ou o contrário no fundo. É um **alerta** de perda de força, não um gatilho.
-
-**Erro comum:** vender só porque o IFR passou de 70. Sobrecomprado não significa que vai cair.`,
-  },
-  {
     id: 'teoria-dow', title: 'Teoria de Dow', category: 'Teoria de Dow', tags: ['Dow'],
     keywords: ['dow', 'teoria de dow', 'tendencia primaria', 'tendencia secundaria', 'principios de dow'],
     charts: [dow],
