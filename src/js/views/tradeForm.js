@@ -8,9 +8,8 @@ import * as db from '../db.js';
 export async function openTradeForm(existing = null, onSaved = () => {}) {
   const catalog = await loadCatalog();
   const lastAsset = await db.getSetting('lastAsset', 'WIN');
-  const lastSetup = await db.getSetting('lastSetup', '');
   const t = existing ? { ...existing } : {
-    kind: 'real', side: 'C', assetCode: lastAsset, setup: lastSetup,
+    kind: 'real', side: 'C', assetCode: lastAsset, setup: '',
     entryAt: Date.now(), qty: 1, rating: 0, followedPlan: '', respectedStop: '',
   };
   let side = t.side || 'C';
@@ -26,7 +25,19 @@ export async function openTradeForm(existing = null, onSaved = () => {}) {
     h('input', { name, type, value: value ?? '', autocomplete: 'off', ...extra });
 
   const assetList = h('datalist', { id: 'asset-list' }, catalog.assets.map((a) => h('option', { value: a.code }, a.name)));
-  const setupList = h('datalist', { id: 'setup-list' }, catalog.setups.map((s) => h('option', { value: s })));
+  // Setup: lista para escolher (vem vazia), com opção de criar um novo
+  const setupOptions = [...catalog.setups];
+  if (t.setup && !setupOptions.includes(t.setup)) setupOptions.unshift(t.setup);
+  const setupNew = h('input', { name: 'setupNew', type: 'text', placeholder: 'Nome do novo setup', autocomplete: 'off', style: { display: 'none', marginTop: '6px' } });
+  const setupSel = h('select', { name: 'setupSel', onchange: () => {
+    const isNew = setupSel.value === '__novo';
+    setupNew.style.display = isNew ? '' : 'none';
+    if (isNew) setupNew.focus();
+  } },
+  h('option', { value: '', selected: !t.setup }, 'Selecione o setup...'),
+  setupOptions.map((o) => h('option', { value: o, selected: o === t.setup }, o)),
+  h('option', { value: '__novo' }, '+ Novo setup...'));
+  const setupBox = h('div', {}, setupSel, setupNew);
 
   const kindSeg = h('div', { class: 'seg' },
     h('button', { type: 'button', class: kind === 'real' ? 'on' : '', onclick: () => setKind('real') }, 'Trade real'),
@@ -57,7 +68,7 @@ export async function openTradeForm(existing = null, onSaved = () => {}) {
   drawStars();
 
   const form = h('form', { class: 'trade-form', onsubmit: (e) => e.preventDefault() },
-    assetList, setupList,
+    assetList,
     h('div', { class: 'row', style: { justifyContent: 'space-between', marginBottom: '14px' } }, kindSeg,
       h('span', { class: 'hint' }, 'Dica: Ctrl+V cola o print direto aqui')),
     h('div', { class: 'form-grid' },
@@ -72,7 +83,7 @@ export async function openTradeForm(existing = null, onSaved = () => {}) {
       field('Saída (data e hora)', inp('exitAt', 'datetime-local', toLocalInput(t.exitAt))),
       field('Preço de saída', inp('exitPrice', 'number', t.exitPrice, { step: 'any' }), 'Deixe vazio se o trade ainda está aberto'),
       field('Custos (corretagem + taxas)', inp('costs', 'number', t.costs, { step: 'any', min: '0' })),
-      field('Setup', inp('setup', 'text', t.setup, { list: 'setup-list', placeholder: 'Order Block, FVG...' })),
+      field('Setup', setupBox),
     ),
     h('div', { class: 'preview', id: 'preview' }),
     h('details', { class: 'more', open: !!existing },
@@ -122,7 +133,7 @@ export async function openTradeForm(existing = null, onSaved = () => {}) {
       exitAt: fromLocalInput(val('exitAt')),
       exitPrice: val('exitPrice') === '' ? '' : Number(val('exitPrice')),
       costs: val('costs') === '' ? 0 : Number(val('costs')),
-      setup: val('setup').trim(),
+      setup: (val('setupSel') === '__novo' ? val('setupNew') : val('setupSel')).trim(),
       trend: val('trend'), wyckoff: val('wyckoff'), session: val('session'), timeframe: val('timeframe').trim(),
       emotionBefore: val('emotionBefore'), emotionAfter: val('emotionAfter'),
       followedPlan: val('followedPlan'), respectedStop: val('respectedStop'),
@@ -199,7 +210,6 @@ export async function openTradeForm(existing = null, onSaved = () => {}) {
     for (const id of removed) await db.del('images', id);
     for (const a of added) await db.addImage(saved.id, a.blob, a.moment);
     await db.setSetting('lastAsset', saved.assetCode);
-    if (saved.setup) await db.setSetting('lastSetup', saved.setup);
     toast(existing ? 'Trade atualizado.' : 'Trade registrado.', 'ok');
     onSaved(saved);
     return true;

@@ -8,7 +8,7 @@ import { renderChart, sanitizeExample } from '../src/js/chartsvg.js';
 test('todos os gráficos da biblioteca são válidos', () => {
   for (const c of CONCEPTS) for (const f of c.charts) {
     const ex = f();
-    for (const [o, hi, lo, cl] of ex.candles) assert.ok(hi >= Math.max(o, cl) && lo <= Math.min(o, cl), c.id);
+    for (const [o, hi, lo, cl] of ex.candles.filter(Boolean)) assert.ok(hi >= Math.max(o, cl) && lo <= Math.min(o, cl), c.id);
     assert.match(renderChart(ex), /^<svg/);
   }
 });
@@ -34,4 +34,15 @@ test('bloco inválido não quebra', () => {
   const r = parseAnswer('Oi\n```marcacoes\n{quebrado\n```');
   assert.equal(r.clean, 'Oi');
   assert.equal(r.marks, null);
+});
+
+test('novos conceitos de análise técnica', () => {
+  assert.equal(matchConcept('O que é um martelo?').id, 'martelo');
+  assert.equal(matchConcept('Como identificar um OCO?').id, 'oco');
+  assert.equal(matchConcept('Explique a teoria de Dow').id, 'teoria-dow');
+  assert.equal(matchConcept('Quais as regras das ondas de Elliott?').id, 'elliott');
+  assert.equal(matchConcept('O que é um candlestick?').id, 'candlestick');
+  assert.equal(matchConcept('O que é um candle de engolfo de alta?').id, 'engolfo');
+  const ids = new Set(CONCEPTS.map((c) => c.id));
+  assert.equal(ids.size, CONCEPTS.length, 'ids repetidos');
 });

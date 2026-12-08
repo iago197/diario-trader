@@ -1,5 +1,6 @@
 // Biblioteca de conceitos: explicações e gráficos-exemplo prontos, sem gastar IA.
 import { C, legs, mirror } from './chartsvg.js';
+import { TA_CONCEPTS } from './library-ta.js';
 
 // ---------- Gráficos-exemplo ----------
 
@@ -153,9 +154,9 @@ function spring() {
 
 // ---------- Conceitos ----------
 
-export const CONCEPTS = [
+const BASE_CONCEPTS = [
   {
-    id: 'order-block', title: 'Order Block', tags: ['SMC'],
+    id: 'order-block', category: 'SMC', title: 'Order Block', tags: ['SMC'],
     keywords: ['order block', 'orderblock', ' ob ', 'bloco de ordem', 'zona de demanda', 'zona de oferta'],
     charts: [obAlta, obBaixa],
     text: `**Order Block (OB)** é o último candle contrário antes de um movimento forte (deslocamento) que quebra a estrutura. Num OB de alta, é o último candle de baixa antes da subida; num OB de baixa, o último candle de alta antes da queda. A ideia é que ali ficaram ordens grandes, e o preço tende a reagir ao voltar na zona.
@@ -176,7 +177,7 @@ export const CONCEPTS = [
 **No diário:** registre o setup como "Order Block" e cole o print com a zona marcada. Depois compare no painel o resultado deste setup com os outros.`,
   },
   {
-    id: 'fvg', title: 'Fair Value Gap (FVG)', tags: ['SMC'],
+    id: 'fvg', category: 'SMC', title: 'Fair Value Gap (FVG)', tags: ['SMC'],
     keywords: ['fvg', 'fair value gap', 'desequilibrio', 'imbalance', 'gap de valor'],
     charts: [fvg],
     text: `**Fair Value Gap (FVG)** é um desequilíbrio criado por um deslocamento rápido: num grupo de 3 candles, o pavio do 1º e o pavio do 3º não se tocam. O espaço entre eles foi negociado de um lado só, e o preço costuma voltar para "reequilibrar".
@@ -194,7 +195,7 @@ export const CONCEPTS = [
 **No diário:** anote se a entrada foi no início, no 50% ou no fim do FVG, para descobrir qual funciona melhor para você.`,
   },
   {
-    id: 'bos-choch', title: 'BOS e CHoCH (estrutura)', tags: ['SMC', 'Price action'],
+    id: 'bos-choch', category: 'SMC', title: 'BOS e CHoCH (estrutura)', tags: ['SMC', 'Price action'],
     keywords: ['bos', 'choch', 'break of structure', 'quebra de estrutura', 'change of character', 'mudanca de carater', 'estrutura de mercado'],
     charts: [bosChoch],
     text: `**Estrutura de mercado** é a sequência de topos e fundos. Em alta: fundos e topos mais altos (HL e HH). Em baixa: topos e fundos mais baixos (LH e LL).
@@ -210,7 +211,7 @@ export const CONCEPTS = [
 **Erros comuns:** chamar de CHoCH qualquer rompimento pequeno dentro de um range; misturar estruturas de tempos gráficos diferentes.`,
   },
   {
-    id: 'liquidez', title: 'Liquidez e captura de liquidez', tags: ['SMC'],
+    id: 'liquidez', category: 'SMC', title: 'Liquidez e captura de liquidez', tags: ['SMC'],
     keywords: ['liquidez', 'liquidity', 'sweep', 'captura de liquidez', 'stop hunt', 'caca stop', 'topos iguais', 'fundos iguais', 'bsl', 'ssl'],
     charts: [liquidez],
     text: `**Liquidez** são as ordens paradas em níveis óbvios: stops acima de topos iguais (BSL, buy-side liquidity) e abaixo de fundos iguais (SSL, sell-side liquidity). Quem opera grande precisa dessa liquidez para executar.
@@ -225,7 +226,7 @@ export const CONCEPTS = [
 **Erro comum:** entrar contra o rompimento só porque passou do topo, sem esperar o fechamento de volta e a mudança de estrutura.`,
   },
   {
-    id: 'premium-discount', title: 'Premium e Desconto', tags: ['SMC'],
+    id: 'premium-discount', category: 'SMC', title: 'Premium e Desconto', tags: ['SMC'],
     keywords: ['premium', 'discount', 'desconto', 'equilibrio', 'ote', 'zona premium'],
     charts: [premiumDiscount],
     text: `Trace um range do fundo ao topo de uma perna. A metade de cima é **premium** (caro) e a de baixo é **desconto** (barato). O meio (50%) é o **equilíbrio**.
@@ -238,7 +239,7 @@ export const CONCEPTS = [
 **Erro comum:** traçar o range em pernas pequenas e irrelevantes. Use a perna que gerou a última quebra de estrutura.`,
   },
   {
-    id: 'wyckoff-acumulacao', title: 'Wyckoff: acumulação', tags: ['Wyckoff'],
+    id: 'wyckoff-acumulacao', category: 'Wyckoff', title: 'Wyckoff: acumulação', tags: ['Wyckoff'],
     keywords: ['acumulacao', 'wyckoff', 'fases de wyckoff', 'esquema de wyckoff', 'selling climax', ' sc ', 'sos', 'lps', 'composite man'],
     charts: [wyckoffAcumulacao],
     text: `A **acumulação** é um range onde o dinheiro grande compra aos poucos depois de uma queda. Ela se divide em fases:
@@ -254,7 +255,7 @@ export const CONCEPTS = [
 **Erro comum:** querer identificar cada evento em tempo real. Wyckoff trabalha com probabilidade: o contexto vai se confirmando com as fases.`,
   },
   {
-    id: 'wyckoff-distribuicao', title: 'Wyckoff: distribuição', tags: ['Wyckoff'],
+    id: 'wyckoff-distribuicao', category: 'Wyckoff', title: 'Wyckoff: distribuição', tags: ['Wyckoff'],
     keywords: ['distribuicao', 'utad', 'buying climax', ' bc ', 'sow', 'lpsy', 'upthrust'],
     charts: [wyckoffDistribuicao],
     text: `A **distribuição** é o espelho da acumulação: depois de uma alta, o dinheiro grande vende aos poucos dentro de um range.
@@ -268,7 +269,7 @@ export const CONCEPTS = [
 **Dica:** o UTAD é o espelho do Spring. Rompimento do topo que não se sustenta e volta para dentro do range é sinal de fraqueza.`,
   },
   {
-    id: 'spring', title: 'Spring', tags: ['Wyckoff'],
+    id: 'spring', category: 'Wyckoff', title: 'Spring', tags: ['Wyckoff'],
     keywords: ['spring', 'shakeout', 'falso rompimento do fundo', 'rompimento falso'],
     charts: [spring],
     text: `O **Spring** é um rompimento falso do suporte do range na Fase C da acumulação. O preço perde o fundo, aciona stops e **fecha de volta dentro do range**.
@@ -281,7 +282,7 @@ export const CONCEPTS = [
 **Erro comum:** comprar no momento do rompimento do fundo. O Spring só existe depois que o preço volta para dentro.`,
   },
   {
-    id: 'gestao-risco', title: 'Gestão de risco e tamanho da posição', tags: ['Risco'],
+    id: 'gestao-risco', category: 'Risco e estatística', title: 'Gestão de risco e tamanho da posição', tags: ['Risco'],
     keywords: ['gestao de risco', 'tamanho da posicao', 'quantos contratos', 'calcular posicao', 'risco por trade', 'stop financeiro', 'dimensionar'],
     charts: [],
     text: `O tamanho da posição sai do **risco**, não da vontade.
@@ -301,7 +302,7 @@ export const CONCEPTS = [
 **No diário:** preencha o stop planejado. O app calcula o resultado em **R** (quantas vezes o risco você ganhou ou perdeu).`,
   },
   {
-    id: 'estatistica', title: 'Taxa de acerto, payoff e expectativa', tags: ['Estatística'],
+    id: 'estatistica', category: 'Risco e estatística', title: 'Taxa de acerto, payoff e expectativa', tags: ['Estatística'],
     keywords: ['payoff', 'expectativa', 'taxa de acerto', 'fator de lucro', 'drawdown', 'estatistica'],
     charts: [],
     text: `Três números dizem se a sua operação tem vantagem:
@@ -317,6 +318,9 @@ Acerto baixo não é problema se o payoff compensa, e acerto alto não salva pay
 **No diário:** o Início mostra esses números por período, e o resultado por setup mostra onde está a sua vantagem.`,
   },
 ];
+
+export const CATEGORIES = ['Candles', 'Figuras gráficas', 'Análise técnica', 'Teoria de Dow', 'Elliott', 'SMC', 'Wyckoff', 'Risco e estatística'];
+export const CONCEPTS = [...TA_CONCEPTS, ...BASE_CONCEPTS];
 
 const norm = (s) => ' ' + String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9%]+/g, ' ') + ' ';
 
@@ -337,7 +341,7 @@ export function matchConcept(question, { strict = true } = {}) {
   if (!best) return null;
   if (!strict) return best;
   const words = q.trim().split(' ').length;
-  const conceptual = /\b(o que e|o que sao|oque e|como identificar|como reconhecer|explique|explica|defina|significa|conceito|quais sao as fases|como funciona|como calcular|o que torna|qual a diferenca|diferenca entre)\b/.test(q);
+  const conceptual = /\b(o que e|o que sao|oque e|como identificar|como reconhecer|explique|explica|defina|significa|conceito|quais sao as fases|como funciona|como calcular|o que torna|qual a diferenca|diferenca entre|quais as regras|quais sao as regras|quais os tipos|quais sao os tipos|como usar|como ler)\b/.test(q);
   return conceptual || words <= 6 ? best : null;
 }
 

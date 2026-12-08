@@ -46,7 +46,7 @@ export function mirror(ex, K) {
   const m = (p) => K - p;
   return {
     ...ex,
-    candles: ex.candles.map(([o, h, l, c]) => [m(o), m(l), m(h), m(c)]),
+    candles: ex.candles.map((k) => (k ? [m(k[0]), m(k[2]), m(k[1]), m(k[3])] : k)),
     marks: ex.marks.map((mk) => {
       const r = { ...mk };
       if ('price' in r) r.price = m(r.price);
@@ -54,6 +54,7 @@ export function mirror(ex, K) {
       if (r.at) r.at = [r.at[0], m(r.at[1])];
       if (r.from && Array.isArray(r.from)) r.from = [r.from[0], m(r.from[1])];
       if (r.to && Array.isArray(r.to)) r.to = [r.to[0], m(r.to[1])];
+      if (r.values) r.values = r.values.map((v) => (v == null ? v : m(v)));
       if (r.pos) r.pos = r.pos === 'above' ? 'below' : r.pos === 'below' ? 'above' : r.pos;
       if (r.color === 'pos') r.color = 'neg'; else if (r.color === 'neg') r.color = 'pos';
       return r;
@@ -75,8 +76,13 @@ export function sanitizeExample(raw) {
 export function renderChart(ex, { width = 720, height = 340 } = {}) {
   const { candles, marks = [] } = ex;
   const n = candles.length;
-  const P = { l: 14, r: 120, t: (ex.title ? 34 : 16) + (marks.some((m) => m.type === 'band') ? 22 : 0), b: 18 };
-  const prices = candles.flatMap((k) => [k[1], k[2]]);
+  const vol = marks.find((m) => m.type === 'volume');
+  const P = { l: 14, r: 120, t: (ex.title ? 34 : 16) + (marks.some((m) => m.type === 'band') ? 22 : 0), b: 18 + (vol ? height * 0.2 : 0) };
+  const prices = candles.filter(Boolean).flatMap((k) => [k[1], k[2]]);
+  for (const mk of marks) {
+    if (mk.type === 'series') prices.push(...(mk.values || []).filter((v) => v != null));
+    if (mk.type === 'trend') prices.push(+mk.from[1], +mk.to[1]);
+  }
   for (const mk of marks) {
     if ('price' in mk) prices.push(+mk.price);
     if ('top' in mk) prices.push(+mk.top, +mk.bottom);
@@ -107,8 +113,22 @@ export function renderChart(ex, { width = 720, height = 340 } = {}) {
     }
   }
   // candles
-  const bw = Math.max(2, Math.min(14, cw * 0.62));
-  candles.forEach(([o, h, l, c], i) => {
+  const bw = Math.max(2, Math.min(ex.bodyMax || 14, cw * 0.62));
+  // volume em barras na faixa de baixo
+  if (vol && Array.isArray(vol.values)) {
+    const vmax = Math.max(...vol.values.filter(isFinite), 1);
+    const base = height - 14, vh = height * 0.2 - 10;
+    vol.values.forEach((v, i) => {
+      if (!isFinite(v) || !candles[i]) return;
+      const hgt = (v / vmax) * vh;
+      const up = candles[i][3] >= candles[i][0];
+      out.push(`<rect x="${X(i) - bw / 2}" y="${base - hgt}" width="${bw}" height="${hgt}" fill="${up ? 'var(--pos)' : 'var(--neg)'}" fill-opacity="0.45"/>`);
+    });
+    out.push(`<text x="${P.l + 4}" y="${base - vh + 2}" font-size="11" fill="var(--muted)">Volume</text>`);
+  }
+  candles.forEach((k, i) => {
+    if (!k) return;
+    const [o, h, l, c] = k;
     const up = c >= o;
     const color = up ? 'var(--pos)' : 'var(--neg)';
     out.push(`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(h)}" y2="${Y(l)}" stroke="${color}" stroke-width="1.3"/>`);
@@ -136,6 +156,21 @@ export function renderChart(ex, { width = 720, height = 340 } = {}) {
       const below = mk.pos === 'below';
       out.push(`<circle cx="${x}" cy="${y}" r="3.5" fill="${col(mk.color)}"/>`);
       if (mk.text) out.push(`<text x="${x}" y="${below ? y + 17 : y - 8}" font-size="11.5" font-weight="700" text-anchor="middle" fill="${col(mk.color)}">${esc(mk.text)}</text>`);
+    } else if (mk.type === 'trend' && Array.isArray(mk.from) && Array.isArray(mk.to)) {
+      const [x1, y1, x2, y2] = [X(mk.from[0]), Y(mk.from[1]), X(mk.to[0]), Y(mk.to[1])];
+      out.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col(mk.color)}" stroke-width="1.8" ${mk.dash ? 'stroke-dasharray="6 4"' : ''}/>`);
+      if (mk.label) out.push(`<text x="${x2 + 6}" y="${freeY(y2 + 4)}" font-size="12" font-weight="600" fill="${col(mk.color)}">${esc(mk.label)}</text>`);
+    } else if (mk.type === 'series' && Array.isArray(mk.values)) {
+      const pts = mk.values.map((v, i) => (v == null || !isFinite(v) ? null : `${X(i).toFixed(1)},${Y(v).toFixed(1)}`));
+      let d = '', pen = false;
+      pts.forEach((p) => { if (!p) { pen = false; return; } d += (pen ? 'L' : 'M') + p; pen = true; });
+      out.push(`<path d="${d}" fill="none" stroke="${col(mk.color)}" stroke-width="2"/>`);
+      const lastI = mk.values.map((v, i) => (v == null ? -1 : i)).filter((i) => i >= 0).pop();
+      if (mk.label && lastI != null) out.push(`<text x="${width - P.r + 6}" y="${freeY(Y(mk.values[lastI]) + 4)}" font-size="12" font-weight="600" fill="${col(mk.color)}">${esc(mk.label)}</text>`);
+    } else if (mk.type === 'label' && mk.at && (mk.pos === 'right' || mk.pos === 'left')) {
+      const x = X(mk.at[0]) + (mk.pos === 'right' ? bw / 2 + 10 : -bw / 2 - 10), y = Y(mk.at[1]);
+      out.push(`<line x1="${mk.pos === 'right' ? X(mk.at[0]) + bw / 2 + 2 : X(mk.at[0]) - bw / 2 - 2}" x2="${mk.pos === 'right' ? x - 3 : x + 3}" y1="${y}" y2="${y}" stroke="${col(mk.color || 'muted')}" stroke-width="1"/>`);
+      out.push(`<text x="${x}" y="${y + 4}" font-size="12.5" text-anchor="${mk.pos === 'right' ? 'start' : 'end'}" fill="${col(mk.color || 'muted')}">${esc(mk.text)}</text>`);
     } else if (mk.type === 'label' && mk.at) {
       const x = X(mk.at[0]), y = Y(mk.at[1]);
       out.push(`<text x="${x}" y="${mk.pos === 'below' ? y + 16 : y - 8}" font-size="12" text-anchor="middle" fill="${col(mk.color || 'muted')}">${esc(mk.text)}</text>`);
