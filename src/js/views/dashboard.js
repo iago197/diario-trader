@@ -99,8 +99,8 @@ function welcome(hasKey, refresh) {
     h('ol', { class: 'steps' },
       h('li', {}, h('b', {}, 'Registre um trade'), ' com o botão "+ Novo trade" (ou Ctrl+N). Cole o print com Ctrl+V.'),
       h('li', {}, h('b', {}, 'Já opera no Profit?'), ' Importe o histórico em ', h('a', { href: '#/config' }, 'Configurações → Importar do Profit'), '.'),
-      h('li', {}, h('b', {}, 'Ative o trader de IA'), hasKey ? ' (já ativado ✓)' : [' colando sua chave gratuita do Google em ', h('a', { href: '#/config' }, 'Configurações'), '.']),
-      h('li', {}, h('b', {}, 'Crie um estudo'), ' em Estudos com seus prints marcados e peça a opinião do trader.')),
+      h('li', {}, h('b', {}, 'Ative o Pavio IA'), hasKey ? ' (já ativado ✓)' : [' colando sua chave gratuita do Google em ', h('a', { href: '#/config' }, 'Configurações'), '.']),
+      h('li', {}, h('b', {}, 'Crie um estudo'), ' em Estudos com seus prints marcados e peça a opinião do Pavio.')),
     h('div', { class: 'row', style: { marginTop: '14px' } },
       h('button', { class: 'btn primary', onclick: () => openTradeForm(null, refresh) }, '+ Registrar o primeiro trade')));
 }

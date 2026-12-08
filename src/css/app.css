@@ -28,13 +28,13 @@
   /* Tema claro: Tinta e Papel */
   --bg: #f6f3ec;
   --panel: #ffffff;
-  --panel-2: #efeadf;
+  --panel-2: #eef2fb;
   --line: #b4c0e4;
   --text: #1c1b18;
   --muted: #6b665c;
   --accent: #2f4ba8;
   --accent-2: #6f86d6;
-  --accent-soft: rgba(47, 75, 168, 0.1);
+  --accent-soft: #d6e0f7;
   --logo-bg: #f6f3ec;
   --mascot-ink: #f6f3ec;
   --mascot-outline: #111111;
@@ -333,3 +333,11 @@ select option { background: var(--panel); color: var(--text); }
 .theme-switch span { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; color: var(--muted); transition: color .25s; }
 .theme-switch span svg { width: 16px; height: 16px; }
 [data-theme="dark"] .theme-switch .t-dark, :root:not([data-theme="light"]) .theme-switch .t-dark, [data-theme="light"] .theme-switch .t-light { color: #ffffff; }
+
+/* Estados de passar o mouse e selecionado, iguais nos dois temas */
+.seg button:hover:not(.on) { background: var(--panel-2); color: var(--text); }
+.btn:hover { background: var(--accent-soft); }
+.btn.primary:hover { background: var(--accent); }
+.btn.danger:hover { background: color-mix(in srgb, var(--neg) 10%, transparent); }
+.suggestions button:hover { background: var(--accent-soft); }
+.study:hover { box-shadow: 0 0 0 1px var(--accent); }
