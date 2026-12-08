@@ -1,5 +1,6 @@
 // Biblioteca: candles, figuras gráficas, análise técnica clássica, Teoria de Dow e Elliott.
 import { C, legs, mirror } from './chartsvg.js';
+import { calendarioIlustracao } from './library-art.js';
 
 const closes = (cs) => cs.map((k) => (k ? k[3] : null));
 function sma(cs, n) {
@@ -538,12 +539,14 @@ São **regiões**, não linhas exatas. Quanto mais vezes testadas e quanto mais 
   {
     id: 'calendario-economico', title: 'Como consultar notícias no calendário do Investing', category: 'Notícias', tags: ['Notícias', 'Risco'],
     keywords: ['noticia', 'noticias', 'calendario economico', 'investing', 'investing com', '3 estrelas', 'tres estrelas', 'estrelas', 'agenda economica', 'agenda do dia', 'impacto da noticia'],
-    charts: [],
-    text: `O objetivo aqui não é interpretar a notícia, e sim **saber se há notícia de impacto** no seu horário de operação, antes de abrir o gráfico.
+    charts: [calendarioIlustracao],
+    text: `A ilustração mostra uma tela genérica de calendário com valores fictícios; o layout do site real pode mudar. Você pode guardar aqui o seu próprio print em "Seus prints".
+
+O objetivo não é interpretar a notícia, e sim **saber se há notícia de impacto** no seu horário de operação, antes de abrir o gráfico.
 
 **Onde consultar:** site **br.investing.com**, menu **Ferramentas → Calendário Econômico** (endereço: br.investing.com/economic-calendar).
 
-**Passo a passo**
+**Passo a passo** (os números batem com a ilustração)
 1. Clique em **Mostrar filtros**.
 2. Em **País**, deixe só o que mexe no seu ativo: **Brasil e Estados Unidos** para WIN e WDO; **Estados Unidos** para futuros americanos e cripto; os países das duas moedas no Forex (ex.: Zona do Euro e EUA para o EURUSD).
 3. Em **Importância**, marque **3 estrelas** (se quiser mais cuidado, 2 e 3).
@@ -553,8 +556,8 @@ São **regiões**, não linhas exatas. Quanto mais vezes testadas e quanto mais 
 **Como ler a tabela**
 - **Hora:** quando o dado sai.
 - **Moe.:** país/moeda do evento.
-- **Imp.:** importância de **1 a 3 estrelas**. 1 = volatilidade baixa esperada; 2 = moderada; **3 = alta volatilidade esperada**.
-- **Atual, Previsão, Prévio:** o número divulgado, a expectativa do mercado e o dado anterior. Depois da divulgação, o **Atual em verde** veio acima da previsão e **em vermelho**, abaixo.
+- **Imp. (6):** importância de **1 a 3 estrelas**. 1 = volatilidade baixa esperada; 2 = moderada; **3 = alta volatilidade esperada**.
+- **Atual, Previsão, Prévio (7):** o número divulgado, a expectativa do mercado e o dado anterior. Depois da divulgação, o **Atual em verde** veio acima da previsão e **em vermelho**, abaixo.
 - O botão **Mostrar hora** troca o horário por uma contagem regressiva até a divulgação.
 
 **Regra prática para o plano de trading**

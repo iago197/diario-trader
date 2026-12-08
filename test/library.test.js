@@ -8,6 +8,7 @@ import { renderChart, sanitizeExample } from '../src/js/chartsvg.js';
 test('todos os gráficos da biblioteca são válidos', () => {
   for (const c of CONCEPTS) for (const f of c.charts) {
     const ex = f();
+    if (ex.svg) { assert.match(ex.svg, /^<svg[\s\S]*<\/svg>$/); continue; }
     for (const [o, hi, lo, cl] of ex.candles.filter(Boolean)) assert.ok(hi >= Math.max(o, cl) && lo <= Math.min(o, cl), c.id);
     assert.match(renderChart(ex), /^<svg/);
   }

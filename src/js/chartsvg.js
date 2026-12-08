@@ -74,6 +74,7 @@ export function sanitizeExample(raw) {
 }
 
 export function renderChart(ex, { width = 720, height = 340 } = {}) {
+  if (ex.svg) return ex.svg; // ilustração pronta (só da Biblioteca; a IA nunca envia SVG)
   const { candles, marks = [] } = ex;
   const n = candles.length;
   const vol = marks.find((m) => m.type === 'volume');
@@ -189,6 +190,12 @@ export function renderChart(ex, { width = 720, height = 340 } = {}) {
     } else if (mk.type === 'label' && mk.at) {
       const x = X(mk.at[0]), y = Y(mk.at[1]);
       out.push(`<text x="${x}" y="${mk.pos === 'below' ? y + 16 : y - 8}" font-size="12" text-anchor="middle" fill="${col(mk.color || 'muted')}">${esc(mk.text)}</text>`);
+    } else if (mk.type === 'note' && Array.isArray(mk.lines)) {
+      const lines = mk.lines.slice(0, 6).map(String);
+      const w = Math.max(...lines.map((l) => l.length)) * 6.6 + 24, hgt = lines.length * 18 + 14;
+      const x0 = P.l + 8, y0 = P.t + 4;
+      out.push(`<rect x="${x0}" y="${y0}" width="${w}" height="${hgt}" rx="8" fill="var(--panel)" stroke="var(--line)" fill-opacity="0.95"/>`);
+      lines.forEach((l, k) => out.push(`<text x="${x0 + 12}" y="${y0 + 22 + k * 18}" font-size="12" ${k === lines.length - 2 ? 'font-weight="700"' : ''} fill="var(--text)">${esc(l)}</text>`));
     } else if (mk.type === 'band' && mk.text) {
       // rótulo de fase no topo, entre dois índices
       const x1 = X(mk.from) - cw / 2, x2 = X(mk.to) + cw / 2;

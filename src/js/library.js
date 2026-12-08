@@ -1,6 +1,7 @@
 // Biblioteca de conceitos: explicações e gráficos-exemplo prontos, sem gastar IA.
 import { C, legs, mirror } from './chartsvg.js';
 import { TA_CONCEPTS } from './library-ta.js';
+import { riscoIlustracao, estatisticaIlustracao } from './library-art.js';
 
 // ---------- Gráficos-exemplo ----------
 
@@ -284,7 +285,7 @@ const BASE_CONCEPTS = [
   {
     id: 'gestao-risco', category: 'Risco e estatística', title: 'Gestão de risco e tamanho da posição', tags: ['Risco'],
     keywords: ['gestao de risco', 'tamanho da posicao', 'quantos contratos', 'calcular posicao', 'risco por trade', 'stop financeiro', 'dimensionar'],
-    charts: [],
+    charts: [riscoIlustracao],
     text: `O tamanho da posição sai do **risco**, não da vontade.
 
 **Fórmula**
@@ -304,7 +305,7 @@ const BASE_CONCEPTS = [
   {
     id: 'estatistica', category: 'Risco e estatística', title: 'Taxa de acerto, payoff e expectativa', tags: ['Estatística'],
     keywords: ['payoff', 'expectativa', 'taxa de acerto', 'fator de lucro', 'drawdown', 'estatistica'],
-    charts: [],
+    charts: [estatisticaIlustracao],
     text: `Três números dizem se a sua operação tem vantagem:
 
 - **Taxa de acerto:** % de trades com ganho.
