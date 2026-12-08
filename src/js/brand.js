@@ -15,38 +15,34 @@ export function logoSVG(size = 36) {
   </svg>`;
 }
 
-// Pavio: vela-candle de contorno preto, corpo nas cores do tema, chama acesa e cara calma de mentor.
-// As classes pv-* permitem animar (chama tremulando, piscar, flutuar, pensar).
+// Pavio: um candlestick vivo. Corpo nas cores do tema, pavio de cima aceso (a chama) e pavio de baixo.
+// Contorno e rosto mudam com o tema (variáveis --mascot-*). As classes pv-* animam o personagem inteiro.
 export function pavioSVG(size = 64, state = '') {
-  const o = '#111111';
-  return `<svg class="pavio ${state}" width="${size}" height="${Math.round(size * 1.18)}" viewBox="0 0 120 142" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pavio">
-    <g class="pv-base">
-      <path d="M96 128 C112 126 113 112 102 110" fill="none" stroke="${o}" stroke-width="6" stroke-linecap="round"/>
-      <path d="M96 128 C112 126 113 112 102 110" fill="none" stroke="var(--panel-2)" stroke-width="2.5" stroke-linecap="round"/>
-      <ellipse cx="60" cy="130" rx="44" ry="9" fill="var(--panel-2)" stroke="${o}" stroke-width="3"/>
-    </g>
-    <g class="pv-body">
-      <path d="M32 60 C32 54 36 52 40 54 C44 49 50 52 52 55 C56 50 64 50 67 55 C71 50 79 51 81 56 C85 53 88 56 88 60 L88 120 Q88 128 80 128 L40 128 Q32 128 32 120 Z" fill="var(--accent)" stroke="${o}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M33 58 C38 55 42 57 43 61 C44 66 42 70 39 70 C36 70 35 66 35 63 C34 61 33 60 33 58 Z" fill="var(--accent-2)" stroke="${o}" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M78 57 C82 55 86 57 87 60 C87 62 86 63 85 66 C84 72 80 74 78 70 C77 67 79 63 78 57 Z" fill="var(--accent-2)" stroke="${o}" stroke-width="2" stroke-linejoin="round"/>
-      <rect x="39" y="88" width="7" height="30" rx="3.5" fill="#ffffff" opacity="0.28"/>
-      <g class="pv-face">
-        <path d="M45 80 Q51 76 57 79" fill="none" stroke="${o}" stroke-width="2.6" stroke-linecap="round"/>
-        <path d="M63 79 Q69 76 75 80" fill="none" stroke="${o}" stroke-width="2.6" stroke-linecap="round"/>
-        <g class="pv-eyes">
-          <ellipse cx="51" cy="89" rx="4.6" ry="6" fill="${o}"/>
-          <ellipse cx="69" cy="89" rx="4.6" ry="6" fill="${o}"/>
-          <circle cx="52.6" cy="86.6" r="1.7" fill="#ffffff"/>
-          <circle cx="70.6" cy="86.6" r="1.7" fill="#ffffff"/>
+  const o = 'var(--mascot-outline)', f = 'var(--mascot-face)', g = 'var(--mascot-glint)';
+  return `<svg class="pavio ${state}" width="${size}" height="${Math.round(size * 1.25)}" viewBox="0 0 120 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pavio">
+    <g class="pv-all">
+      <line x1="60" y1="116" x2="60" y2="144" stroke="${o}" stroke-width="4.5" stroke-linecap="round"/>
+      <line x1="60" y1="38" x2="60" y2="54" stroke="${o}" stroke-width="4.5" stroke-linecap="round"/>
+      <g class="pv-body">
+        <rect x="33" y="52" width="54" height="66" rx="8" fill="var(--accent)" stroke="${o}" stroke-width="3"/>
+        <rect x="39" y="58" width="7" height="52" rx="3.5" fill="#ffffff" opacity="0.25"/>
+        <g class="pv-face">
+          <path d="M45 72 Q51 68 57 71" fill="none" stroke="${f}" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M63 71 Q69 68 75 72" fill="none" stroke="${f}" stroke-width="2.6" stroke-linecap="round"/>
+          <g class="pv-eyes">
+            <ellipse cx="51" cy="82" rx="4.6" ry="6" fill="${f}"/>
+            <ellipse cx="69" cy="82" rx="4.6" ry="6" fill="${f}"/>
+            <circle cx="52.6" cy="79.6" r="1.7" fill="${g}"/>
+            <circle cx="70.6" cy="79.6" r="1.7" fill="${g}"/>
+          </g>
+          <path class="pv-mouth" d="M53 96 Q60 101 67 96" fill="none" stroke="${f}" stroke-width="2.8" stroke-linecap="round"/>
         </g>
-        <path class="pv-mouth" d="M53 103 Q60 108 67 103" fill="none" stroke="${o}" stroke-width="2.8" stroke-linecap="round"/>
+      </g>
+      <g class="pv-flame">
+        <path d="M60 4 C75 18 76 31 60 40 C44 31 45 18 60 4 Z" fill="#ffb53d" stroke="${o}" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M60 18 C67 25 67 32 60 36 C53 32 53 25 60 18 Z" fill="#fff1c4"/>
       </g>
     </g>
-    <line x1="60" y1="40" x2="60" y2="52" stroke="${o}" stroke-width="3.5" stroke-linecap="round"/>
-    <g class="pv-flame">
-      <path d="M60 6 C75 20 76 33 60 42 C44 33 45 20 60 6 Z" fill="#ffb53d" stroke="${o}" stroke-width="2.6" stroke-linejoin="round"/>
-      <path d="M60 20 C67 27 67 34 60 38 C53 34 53 27 60 20 Z" fill="#fff1c4"/>
-    </g>
-    <g class="pv-dots"><circle cx="98" cy="36" r="3.4" fill="var(--accent-2)" stroke="${o}" stroke-width="1.5"/><circle cx="108" cy="26" r="4.4" fill="var(--accent-2)" stroke="${o}" stroke-width="1.5"/><circle cx="116" cy="13" r="3" fill="var(--accent-2)" stroke="${o}" stroke-width="1.5"/></g>
+    <g class="pv-dots"><circle cx="98" cy="34" r="3.4" fill="var(--accent-2)" stroke="${o}" stroke-width="1.5"/><circle cx="108" cy="24" r="4.4" fill="var(--accent-2)" stroke="${o}" stroke-width="1.5"/><circle cx="116" cy="11" r="3" fill="var(--accent-2)" stroke="${o}" stroke-width="1.5"/></g>
   </svg>`;
 }

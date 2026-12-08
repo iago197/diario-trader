@@ -11,6 +11,9 @@
   --accent-soft: rgba(59, 167, 255, 0.14);
   --logo-bg: #0b1220;
   --mascot-ink: #0b1220;
+  --mascot-outline: #ffffff;
+  --mascot-face: #0b1220;
+  --mascot-glint: #ffffff;
   --pos: #22c58b;
   --neg: #f0506e;
   --warn: #f3b33d;
@@ -34,6 +37,9 @@
   --accent-soft: rgba(47, 75, 168, 0.1);
   --logo-bg: #f6f3ec;
   --mascot-ink: #f6f3ec;
+  --mascot-outline: #111111;
+  --mascot-face: #ffffff;
+  --mascot-glint: #1c1b18;
   --pos: #0f9d69;
   --neg: #d63655;
   --shadow: 0 10px 30px rgba(20, 20, 40, 0.12);
@@ -284,7 +290,9 @@ select option { background: var(--panel); color: var(--text); }
 .pavio .pv-dots { opacity: 0; }
 .pavio.idle { animation: pv-float 3.6s ease-in-out infinite; }
 .pavio.hello { animation: pv-pop 0.7s cubic-bezier(.2,1.6,.4,1) both, pv-float 3.6s ease-in-out 0.7s infinite; }
-.pavio.hello .pv-body { transform-origin: 60px 128px; animation: pv-wave 1.2s ease-in-out 0.6s 2; }
+.pavio .pv-all { transform-box: view-box; transform-origin: 60px 144px; }
+.pavio.hello .pv-all { animation: pv-wave 1.2s ease-in-out 0.6s 2; }
+.pavio.thinking .pv-all { animation: pv-sway 2.4s ease-in-out infinite; }
 .pavio.thinking .pv-flame { animation: pv-think-flame 0.9s ease-in-out infinite; }
 .pavio.thinking .pv-eyes { animation: pv-look 2.4s ease-in-out infinite; }
 .pavio.thinking .pv-dots { opacity: 1; }
@@ -300,6 +308,7 @@ select option { background: var(--panel); color: var(--text); }
 @keyframes pv-pop { 0% { transform: scale(.2) translateY(30px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
 @keyframes pv-wave { 0%,100% { transform: rotate(0deg); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
 @keyframes pv-dot { 0%,100% { transform: translateY(0); opacity: .5; } 50% { transform: translateY(-3px); opacity: 1; } }
+@keyframes pv-sway { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(3deg); } }
 @keyframes pv-hop { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .pavio, .pavio * { animation: none !important; } }
 
@@ -312,6 +321,6 @@ select option { background: var(--panel); color: var(--text); }
 @keyframes caret { 50% { opacity: 0; } }
 .suggestions button { opacity: 0; transform: translateY(6px); animation: chip-in .35s ease-out forwards; }
 @keyframes chip-in { to { opacity: 1; transform: none; } }
-.msg-row.model .avatar svg { width: 34px; height: 40px; }
-.msg-row.model .avatar .pavio.thinking { width: 46px; height: 54px; }
+.msg-row.model .avatar svg { width: 34px; height: 42px; }
+.msg-row.model .avatar .pavio.thinking { width: 46px; height: 58px; }
 .msg-row.model .avatar:has(.thinking) { width: 46px; }
