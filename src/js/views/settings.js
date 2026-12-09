@@ -1,7 +1,7 @@
 // Configurações: IA, importação do Profit, backup, ativos, setups e preferências.
 import { h, toast, modal, confirmBox, money, fmt, dateTime, dateOnly, saveFile, pickFile, openExternal, select } from '../ui.js';
 import { getKey, setKey, testKey } from '../ai.js';
-import { loadCatalog, saveAssets, saveSetups, DEFAULT_ASSETS, MARKETS, assetOrDefault, resetCatalogCache } from '../assets.js';
+import { loadCatalog, saveAssets, saveSetups, saveErrorTags, DEFAULT_ASSETS, MARKETS, assetOrDefault, resetCatalogCache } from '../assets.js';
 import { decodeFile, parseProfitCSV } from '../profit.js';
 import { importTrades, usdRate } from '../store.js';
 import { tradeResult } from '../calc.js';
@@ -20,6 +20,7 @@ export async function render(root) {
       await mentorSection(() => render(root)),
       assetsSection(catalog, () => render(root)),
       setupsSection(catalog, () => render(root)),
+      errorTagsSection(catalog, () => render(root)),
       await prefsSection(),
       resetSection(),
       aboutSection()));
@@ -28,10 +29,10 @@ export async function render(root) {
 async function aiSection() {
   const key = await getKey();
   const input = h('input', { type: 'password', value: key, placeholder: 'Cole aqui a chave (começa com AIza...)', style: { flex: 1, minWidth: '280px' }, autocomplete: 'off' });
-  const status = h('span', { class: key ? 'pos' : 'muted' }, key ? '✓ Chave salva' : 'Sem chave: o trader de IA fica desligado');
+  const status = h('span', { class: key ? 'pos' : 'muted' }, key ? '✓ Chave salva' : 'Sem chave: o Pavio IA fica desligado');
   return h('div', { class: 'panel' },
-    h('h3', {}, 'Pavio: trader de IA (gratuito)'),
-    h('p', { class: 'muted' }, 'O trader usa a IA Gemini, do Google, no plano gratuito. Cada pessoa cria a própria chave; ela fica guardada só neste PC.'),
+    h('h3', {}, 'Pavio IA (gratuito)'),
+    h('p', { class: 'muted' }, 'O Pavio usa a IA Gemini, do Google, no plano gratuito. Cada pessoa cria a própria chave; ela fica guardada só neste PC.'),
     h('ol', { class: 'steps' },
       h('li', {}, 'Abra o ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openExternal('https://aistudio.google.com/apikey'); } }, 'Google AI Studio'), ' e entre com sua conta Google.'),
       h('li', {}, 'Clique em "Create API key" (Criar chave de API) e copie a chave.'),
@@ -158,8 +159,9 @@ async function mentorSection(refresh) {
         const file = await pickFile('.json,application/json');
         if (!file) return;
         try {
-          const { data, otherPerson } = await importFeedback(file);
+          const { data, otherPerson, older, current } = await importFeedback(file);
           if (otherPerson && !(await confirmBox('Retorno de outra pessoa?', 'Este retorno foi feito para outro aluno. Importar mesmo assim?', 'Importar'))) return;
+          if (older && !(await confirmBox('Retorno mais antigo', `Este arquivo é de ${dateTime(new Date(data.createdAt).getTime())}, mais antigo que o retorno que você já tem (${dateTime(new Date(current.createdAt).getTime())}). Se importar, ele substitui o mais novo. Importar mesmo assim?`, 'Substituir'))) return;
           await saveFeedback(data);
           toast(`Retorno ${fromMentor(data.mentorName)} importado: ${data.notes.length} comentário(s).`, 'ok');
           refresh();
@@ -220,6 +222,22 @@ function setupsSection(catalog, refresh) {
     h('p', { class: 'muted' }, 'A lista que aparece no registro de trade. Setups digitados no registro entram aqui sozinhos.'),
     h('div', { class: 'chips' }, catalog.setups.map((s) => h('span', { class: 'chip' }, s,
       h('button', { title: 'Remover', onclick: async () => { await saveSetups(catalog.setups.filter((x) => x !== s)); refresh(); } }, '✕')))),
+    h('div', { class: 'row', style: { marginTop: '10px' } }, input, h('button', { class: 'btn', onclick: add }, 'Adicionar')));
+}
+
+function errorTagsSection(catalog, refresh) {
+  const input = h('input', { placeholder: 'Nova etiqueta de erro', style: { background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: '8px', padding: '7px 10px' } });
+  const add = async () => {
+    const v = input.value.trim();
+    if (!v || catalog.errorTags.includes(v)) return;
+    await saveErrorTags([...catalog.errorTags, v]); refresh();
+  };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+  return h('div', { class: 'panel' },
+    h('h3', {}, 'Etiquetas de erro'),
+    h('p', { class: 'muted' }, 'As etiquetas que aparecem em "Erros na operação" no registro de trade. "Operado sem erro" é fixa. Remover uma etiqueta não apaga ela dos trades antigos.'),
+    h('div', { class: 'chips' }, catalog.errorTags.map((s) => h('span', { class: 'chip' }, s,
+      h('button', { title: 'Remover', onclick: async () => { await saveErrorTags(catalog.errorTags.filter((x) => x !== s)); refresh(); } }, '✕')))),
     h('div', { class: 'row', style: { marginTop: '10px' } }, input, h('button', { class: 'btn', onclick: add }, 'Adicionar')));
 }
 

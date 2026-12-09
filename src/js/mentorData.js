@@ -153,7 +153,10 @@ export async function importFeedback(file) {
   if (data.format !== FEEDBACK_FORMAT) throw new Error('Este arquivo não é um retorno do mentor.');
   const mine = await installId();
   const otherPerson = data.to && data.to !== mine;
-  return { data, otherPerson };
+  // um retorno mais antigo que o atual não deve substituir o novo sem aviso
+  const current = await getFeedback();
+  const older = !!(current && new Date(data.createdAt) < new Date(current.createdAt));
+  return { data, otherPerson, older, current };
 }
 
 export async function saveFeedback(data) {

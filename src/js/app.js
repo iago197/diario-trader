@@ -1,5 +1,5 @@
 // Ponto de entrada: menu, rotas, atalhos e lembrete de backup.
-import { $, h, releaseUrls, anyModalOpen, toast } from './ui.js';
+import { $, h, releaseUrls, anyModalOpen, toast, openExternal } from './ui.js';
 import * as db from './db.js';
 import { loadCatalog } from './assets.js';
 import { openTradeForm } from './views/tradeForm.js';
@@ -37,12 +37,24 @@ function refreshCurrent() {
   route();
 }
 
+// Procura uma versão nova no GitHub (uma vez por abertura do app; sem internet, não faz nada)
+const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+async function checkUpdate(current) {
+  try {
+    const r = await fetch('https://api.github.com/repos/iago197/diario-trader/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) return;
+    const tag = String((await r.json()).tag_name || '').replace(/^v/, '');
+    if (tag && newer(tag, current)) { window.APP_UPDATE = tag; sidebarFoot(); }
+  } catch { /* sem internet */ }
+}
+
 async function sidebarFoot() {
   const last = await db.getSetting('lastBackupAt', null);
   const count = (await db.getAll('trades')).length;
   const days = last ? Math.floor((Date.now() - last) / 864e5) : null;
   const foot = $('#sidebar-foot');
   foot.replaceChildren(...[
+    window.APP_UPDATE ? h('a', { href: '#', class: 'update-link', onclick: (e) => { e.preventDefault(); openExternal('https://github.com/iago197/diario-trader/releases/latest/download/Papyrus-Setup.exe'); } }, `⬆ Nova versão ${window.APP_UPDATE} disponível: baixar`) : null,
     h('div', {}, `${count} trade${count === 1 ? ' registrado' : 's registrados'}`),
     count && (days == null || days >= 7)
       ? h('a', { href: '#/config', style: { color: 'var(--warn)' } }, days == null ? '⚠ Nenhum backup feito' : `⚠ Último backup há ${days} dias`)
@@ -59,7 +71,7 @@ async function init() {
   await drawMentorNav();
   window.addEventListener('mentor-changed', drawMentorNav);
   if (window.__TAURI__?.app?.getVersion) {
-    window.__TAURI__.app.getVersion().then((v) => { window.APP_VERSION = v; }).catch(() => {});
+    window.__TAURI__.app.getVersion().then((v) => { window.APP_VERSION = v; checkUpdate(v); }).catch(() => {});
   }
   $('#btn-calc').addEventListener('click', () => plan.openCalculator());
   const themeBtn = $('#btn-theme');

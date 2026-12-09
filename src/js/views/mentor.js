@@ -289,6 +289,11 @@ async function studentContext() {
       const days = (await noTradeDays()).filter((d) => new Date(d.date + 'T12:00').getTime() > Date.now() - 90 * 864e5);
       if (days.length) parts.push(`Dias registrados sem operar: ${days.length} (${days.filter((d) => d.decision === 'certo').length} avaliados como acerto, ${days.filter((d) => d.decision === 'perdi').length} como oportunidade perdida).`);
     } catch { /* sem dias */ }
+    {
+      const tagged = rows.filter((t) => t.errors?.length);
+      const errs = groupBy(tagged.filter((t) => !t.errors.includes('Operado sem erro')).flatMap((t) => t.errors.map((e) => ({ ...t, ek: e }))), (x) => x.ek).sort((a, b) => b.n - a.n);
+      if (tagged.length) parts.push(`Erros marcados: ${errs.slice(0, 5).map((g) => `${g.key} (${g.n}x, ${money(g.total)})`).join('; ') || 'nenhum'}; operados sem erro: ${tagged.filter((t) => t.errors.includes('Operado sem erro')).length} de ${tagged.length}.`);
+    }
     if (bySetup.length) parts.push('Setups: ' + bySetup.slice(0, 5).map((g) => `${g.key} (${g.n} trades, ${money(g.total)})`).join('; ') + '.');
     return parts.join(' ') + ' Use isso só se for útil para a pergunta.';
   } catch {
@@ -304,6 +309,7 @@ function describeTrade(t) {
     `Stop: ${t.stop || 'não informado'} · Alvo: ${t.target || 'não informado'} · Resultado: ${t.open ? '—' : money(t.net, t.currency)}${t.r != null ? ` (${fmt(t.r, 2)}R)` : ''}`,
     `Setup: ${t.setup || 'não informado'} · Tendência maior: ${t.trend || '—'} · Fase de Wyckoff: ${t.wyckoff || '—'} · Sessão: ${t.session || '—'} · Tempo gráfico: ${t.timeframe || '—'}`,
     `Emoção antes/depois: ${t.emotionBefore || '—'}/${t.emotionAfter || '—'} · Seguiu o plano: ${yn(t.followedPlan)} · Respeitou o stop: ${yn(t.respectedStop)}`,
+    t.errors?.length ? `Erros marcados pelo aluno: ${t.errors.join(', ')}` : '',
     t.notes ? `Motivo da entrada: ${t.notes}` : '',
     t.lesson ? `O que o aluno aprendeu: ${t.lesson}` : '',
   ].filter(Boolean).join('\n');

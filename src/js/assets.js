@@ -38,13 +38,28 @@ export const EMOTIONS = ['', 'Calmo', 'Confiante', 'Ansioso', 'Medo', 'FOMO', 'V
 
 let cache = null;
 
+// Etiquetas de erro do trade. "Operado sem erro" é exclusiva: marca que a execução foi correta.
+export const NO_ERROR = 'Operado sem erro';
+export const DEFAULT_ERROR_TAGS = [
+  'Entrou antes do candle fechar',
+  'Entrou sem setup do plano',
+  'Entrou por medo de perder (FOMO)',
+  'Operou contra a tendência maior',
+  'Moveu o stop',
+  'Aumentou a mão',
+  'Saiu antes do alvo sem motivo',
+  'Trade de vingança após perda',
+];
+
 export async function loadCatalog() {
   if (cache) return cache;
   const assets = await getSetting('assets', null);
   const setups = await getSetting('setups', null);
+  const errorTags = await getSetting('errorTags', null);
   cache = {
     assets: assets || DEFAULT_ASSETS.map((a) => ({ ...a })),
     setups: setups || [...DEFAULT_SETUPS],
+    errorTags: errorTags || [...DEFAULT_ERROR_TAGS],
   };
   if (!assets) await setSetting('assets', cache.assets);
   if (!setups) await setSetting('setups', cache.setups);
@@ -59,6 +74,11 @@ export async function saveAssets(list) {
 export async function saveSetups(list) {
   (await loadCatalog()).setups = list;
   await setSetting('setups', list);
+}
+
+export async function saveErrorTags(list) {
+  (await loadCatalog()).errorTags = list;
+  await setSetting('errorTags', list);
 }
 
 export function resetCatalogCache() {

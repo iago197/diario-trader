@@ -3,18 +3,20 @@ import { h, money, fmt, signClass, dateTime, confirmBox, toast, blobUrl, imageVi
 import { enrichedTrades, filterTrades, deleteTrade, periodRange, usdRate, noTradeDays } from '../store.js';
 import { openNoTradeForm, openNoTradeDetail, decisionLabel, dayLabel } from './noTrade.js';
 import { stats } from '../calc.js';
-import { MARKETS } from '../assets.js';
+import { MARKETS, NO_ERROR, loadCatalog } from '../assets.js';
 import { openTradeForm } from './tradeForm.js';
 import { askMentorAboutTrade } from './mentor.js';
 import * as db from '../db.js';
 import { feedbackCallout } from './feedback.js';
 
-const state = { kind: 'all', market: '', asset: '', setup: '', result: '', plan: '', period: 'all', text: '' };
+const state = { kind: 'all', market: '', asset: '', setup: '', result: '', plan: '', error: '', period: 'all', text: '' };
 
 export async function render(root, params = {}) {
   if (params.setup !== undefined) state.setup = params.setup;
+  if (params.error !== undefined) state.error = params.error;
   const all = await enrichedTrades();
   const days = await noTradeDays();
+  const catalog = await loadCatalog();
   const assets = [...new Set(all.map((t) => t.assetBase))].sort();
   const setups = [...new Set(all.map((t) => t.setup).filter(Boolean))].sort();
 
@@ -35,7 +37,8 @@ export async function render(root, params = {}) {
     labeled(select('setup', [['', 'Todos os setups'], ...setups], state.setup), onF('setup')),
     labeled(select('result', [['', 'Ganhos e perdas'], ['win', 'Só ganhos'], ['loss', 'Só perdas']], state.result), onF('result')),
     labeled(select('plan', [['', 'Plano: todos'], ['yes', 'Dentro do plano'], ['no', 'Fora do plano']], state.plan), onF('plan')),
-    h('button', { class: 'btn ghost small', onclick: () => { Object.assign(state, { kind: 'all', market: '', asset: '', setup: '', result: '', plan: '', period: 'all', text: '' }); render(root); } }, 'Limpar filtros'));
+    labeled(select('error', [['', 'Erros: todos'], ['__any', 'Com algum erro'], ['Operado sem erro', 'Operado sem erro'], ['__none', 'Sem etiqueta'], ...catalog.errorTags.map((e) => [e, e])], state.error), onF('error')),
+    h('button', { class: 'btn ghost small', onclick: () => { Object.assign(state, { kind: 'all', market: '', asset: '', setup: '', result: '', plan: '', error: '', period: 'all', text: '' }); render(root); } }, 'Limpar filtros'));
 
   const summary = h('div', { class: 'cards' });
   const tableBox = h('div', { class: 'table-wrap' });
@@ -91,7 +94,7 @@ export async function render(root, params = {}) {
   function drawDays() {
     const { from, to } = periodRange(state.period);
     const q = state.text.toLowerCase();
-    const shown = state.kind === 'estudo' || state.result || state.setup || state.plan || state.market ? [] : days.filter((d) => {
+    const shown = state.kind === 'estudo' || state.result || state.setup || state.plan || state.error || state.market ? [] : days.filter((d) => {
       const [y, m, dd] = d.date.split('-').map(Number);
       const ms = new Date(y, m - 1, dd).getTime();
       if (from && ms < new Date(from).setHours(0, 0, 0, 0)) return false;
@@ -187,6 +190,7 @@ export async function openDetail(t, onChange = () => {}) {
         kv('Nota da execução', t.rating ? '★'.repeat(t.rating) : '—'),
         t.averaged ? kv('Preço médio', 'Sim (várias execuções)') : null,
       ),
+      t.errors?.length ? h('div', { style: { marginBottom: '12px' } }, h('div', { class: 'muted', style: { fontSize: '11.5px', marginBottom: '4px' } }, 'Erros na operação'), t.errors.map((e) => h('span', { class: 'errtag' + (e === NO_ERROR ? ' ok' : '') }, e === NO_ERROR ? '✓ ' + e : e))) : null,
       fbBox,
       t.violations?.length ? h('div', { class: 'callout danger' }, h('b', {}, 'Fora do plano'), h('ul', { style: { margin: '6px 0 0', paddingLeft: '18px' } }, t.violations.map((v) => h('li', {}, v)))) : null,
       t.notes ? [h('b', {}, 'Por que entrei'), h('div', { class: 'note' }, t.notes)] : null,

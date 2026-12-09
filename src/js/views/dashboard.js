@@ -69,11 +69,29 @@ export async function render(root) {
   const calRows = all.filter((t) => !t.open && (t.kind || 'real') === state.kind).map((t) => ({ ...t, net: t.netBRL, date: t.exitAt || t.entryAt }));
   const emoGroups = groupBy(rows.filter((t) => t.emotionBefore), (t) => t.emotionBefore).sort((a, b) => b.total - a.total);
 
+  // Erros: frequência e custo de cada etiqueta, e o resultado dos trades sem erro x com erro
+  const tagged = rows.filter((t) => t.errors?.length);
+  const clean = tagged.filter((t) => t.errors.includes('Operado sem erro'));
+  const withErr = tagged.filter((t) => !t.errors.includes('Operado sem erro'));
+  const errGroups = groupBy(withErr.flatMap((t) => t.errors.map((e) => ({ ...t, ek: e }))), (x) => x.ek).sort((a, b) => b.n - a.n);
+  const avg = (list) => (list.length ? list.reduce((a, t) => a + (t.net || 0), 0) / list.length : null);
+  const errPanel = h('div', { class: 'panel' }, h('h3', {}, 'Erros mais comuns'),
+    errGroups.length ? barList(errGroups, (k) => { location.hash = '#/trades?error=' + encodeURIComponent(k); })
+      : h('p', { class: 'muted' }, tagged.length ? 'Nenhum erro marcado no período. 👏' : 'Marque os erros (ou "Operado sem erro") no registro do trade para ver aqui o que mais se repete.'));
+  const cleanPanel = h('div', { class: 'panel' }, h('h3', {}, 'Sem erro x com erro'),
+    tagged.length ? h('div', { class: 'kv', style: { gridTemplateColumns: 'repeat(2, 1fr)' } },
+      h('div', {}, h('span', {}, 'Operados sem erro'), h('b', { class: 'pos' }, `${clean.length} de ${tagged.length} (${fmt((clean.length / tagged.length) * 100, 0)}%)`)),
+      h('div', {}, h('span', {}, 'Com algum erro'), h('b', { class: withErr.length ? 'neg' : '' }, String(withErr.length))),
+      h('div', {}, h('span', {}, 'Média por trade sem erro'), h('b', { class: signClass(avg(clean)) }, avg(clean) != null ? money(avg(clean)) : '—')),
+      h('div', {}, h('span', {}, 'Média por trade com erro'), h('b', { class: signClass(avg(withErr)) }, avg(withErr) != null ? money(avg(withErr)) : '—')))
+      : h('p', { class: 'muted' }, 'Sem trades etiquetados no período.'));
+
   root.replaceChildren(head, ...banners, cards,
     h('div', { class: 'panel chart' }, h('h3', {}, 'Curva de capital (R$)'), equityChart(s.curve)),
     h('div', { class: 'grid-2' },
       h('div', { class: 'panel' }, h('h3', {}, 'Resultado por setup'), barList(setupGroups, (k) => { location.hash = '#/trades?setup=' + encodeURIComponent(k === 'Sem setup' ? '' : k); })),
       h('div', { class: 'panel' }, h('h3', {}, 'Resultado por ativo'), barList(assetGroups))),
+    h('div', { class: 'grid-2' }, errPanel, cleanPanel),
     h('div', { class: 'grid-2' },
       h('div', { class: 'panel' }, h('h3', {}, 'Por horário de entrada'), barList(hourGroups)),
       h('div', { class: 'panel' }, h('h3', {}, 'Por dia da semana'), barList(dowGroups))),

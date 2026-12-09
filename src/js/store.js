@@ -120,6 +120,9 @@ export function filterTrades(list, f) {
     if (f.result === 'loss' && !(t.net < 0)) return false;
     if (f.plan === 'yes' && t.followedPlan !== 'sim') return false;
     if (f.plan === 'no' && t.followedPlan !== 'nao') return false;
+    if (f.error === '__any' && !(t.errors || []).some((e) => e !== 'Operado sem erro')) return false;
+    if (f.error === '__none' && (t.errors || []).length) return false;
+    if (f.error && !f.error.startsWith('__') && !(t.errors || []).includes(f.error)) return false;
     if (f.text) {
       const q = f.text.toLowerCase();
       const hay = [t.assetCode, t.setup, t.notes, t.lesson, t.news].join(' ').toLowerCase();

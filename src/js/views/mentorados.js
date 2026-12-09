@@ -49,7 +49,10 @@ function summary(stu) {
   const broken = rows.filter((t) => t.violations?.length);
   const days = (stu.days || []).filter((d) => inPeriod(dayMs(d.date)));
   const last = studentTrades(stu)[0];
-  return { rows, s, planned: planned.length, inPlan, broken, days, last };
+  const tagged = rows.filter((t) => t.errors?.length);
+  const clean = tagged.filter((t) => t.errors.includes('Operado sem erro'));
+  const errGroups = groupBy(tagged.filter((t) => !t.errors.includes('Operado sem erro')).flatMap((t) => t.errors.map((e) => ({ ...t, ek: e }))), (x) => x.ek).sort((a, b) => b.n - a.n);
+  return { rows, s, planned: planned.length, inPlan, broken, days, last, tagged, clean, errGroups };
 }
 
 function commentBox(stu, kind, refId, label, onSaved = () => {}) {
@@ -129,7 +132,7 @@ async function list(root) {
   const pct = (a, b) => (b ? fmt((a / b) * 100, 0) + '%' : '—');
   root.replaceChildren(head,
     h('div', { class: 'table-wrap' }, h('table', {},
-      h('thead', {}, h('tr', {}, ['Aluno', 'Trades', 'Resultado', 'Acerto', 'Payoff', 'R médio', 'Dentro do plano', 'Fora do plano', 'Dias sem operar', 'Último trade', 'Backup de', ''].map((c, i) => h('th', { class: i >= 1 && i <= 8 ? 'num' : '' }, c)))),
+      h('thead', {}, h('tr', {}, ['Aluno', 'Trades', 'Resultado', 'Acerto', 'Payoff', 'R médio', 'Dentro do plano', 'Sem erro', 'Fora do plano', 'Dias sem operar', 'Último trade', 'Backup de', ''].map((c, i) => h('th', { class: i >= 1 && i <= 9 ? 'num' : '' }, c)))),
       h('tbody', {}, rows.map((r) => h('tr', { class: 'click', onclick: () => { location.hash = '#/mentorados?id=' + encodeURIComponent(r.stu.id); } },
         h('td', {}, h('b', {}, r.stu.name)),
         h('td', { class: 'num' }, r.s.n),
@@ -138,6 +141,7 @@ async function list(root) {
         h('td', { class: 'num' }, r.s.payoff != null ? fmt(r.s.payoff, 2) : '—'),
         h('td', { class: 'num ' + signClass(r.s.avgR) }, r.s.avgR != null ? fmt(r.s.avgR, 2) + 'R' : '—'),
         h('td', { class: 'num' }, pct(r.inPlan, r.planned)),
+        h('td', { class: 'num', title: r.errGroups[0] ? `Erro mais comum: ${r.errGroups[0].key}` : '' }, pct(r.clean.length, r.tagged.length)),
         h('td', { class: 'num ' + (r.broken.length ? 'neg' : '') }, r.broken.length),
         h('td', { class: 'num' }, r.days.length),
         h('td', {}, r.last ? dateOnly(r.last.entryAt) : '—'),
@@ -203,6 +207,16 @@ function numbersTab(stu, refresh) {
         vio.length ? h('table', {}, h('tbody', {}, vio.map((g) => h('tr', {}, h('td', {}, g.key), h('td', { class: 'num' }, `${g.n}×`), h('td', { class: 'num ' + signClass(g.total) }, money(g.total)))))) : h('p', { class: 'muted' }, 'Nenhuma quebra registrada no período.')),
       h('div', { class: 'panel' }, h('h3', {}, 'Resultado por setup'), barList(setups))),
     h('div', { class: 'grid-2' },
+      h('div', { class: 'panel' }, h('h3', {}, 'Erros mais comuns'),
+        sm.errGroups.length ? barList(sm.errGroups) : h('p', { class: 'muted' }, sm.tagged.length ? 'Nenhum erro marcado no período.' : 'O aluno ainda não marca os erros nos trades.')),
+      h('div', { class: 'panel' }, h('h3', {}, 'Sem erro x com erro'),
+        sm.tagged.length ? h('div', { class: 'kv', style: { gridTemplateColumns: 'repeat(2, 1fr)' } },
+          h('div', {}, h('span', {}, 'Operados sem erro'), h('b', { class: 'pos' }, `${sm.clean.length} de ${sm.tagged.length} (${fmt((sm.clean.length / sm.tagged.length) * 100, 0)}%)`)),
+          h('div', {}, h('span', {}, 'Resultado sem erro'), h('b', { class: signClass(sm.clean.reduce((a, t) => a + (t.net || 0), 0)) }, money(sm.clean.reduce((a, t) => a + (t.net || 0), 0)))),
+          h('div', {}, h('span', {}, 'Com algum erro'), h('b', {}, String(sm.tagged.length - sm.clean.length))),
+          h('div', {}, h('span', {}, 'Resultado com erro'), h('b', { class: signClass(sm.tagged.filter((t) => !sm.clean.includes(t)).reduce((a, t) => a + (t.net || 0), 0)) }, money(sm.tagged.filter((t) => !sm.clean.includes(t)).reduce((a, t) => a + (t.net || 0), 0)))))
+          : h('p', { class: 'muted' }, 'Sem trades etiquetados no período.'))),
+    h('div', { class: 'grid-2' },
       h('div', { class: 'panel' }, h('h3', {}, 'Plano do aluno'),
         plan ? h('div', { class: 'kv', style: { gridTemplateColumns: 'repeat(2, 1fr)' } },
           h('div', {}, h('span', {}, 'Plano ativo'), h('b', {}, plan.active ? 'Sim' : 'Não')),
@@ -255,6 +269,7 @@ async function tradeModal(stu, t, refresh) {
         kv('Entrada', fmt(t.entryPrice, 5)), kv('Stop', t.stop !== '' && t.stop != null ? fmt(t.stop, 5) : '—'), kv('Saída', t.open ? '—' : fmt(t.exitPrice, 5)),
         kv('Quantidade', fmt(t.qty, 4)), kv('Setup', t.setup || '—'), kv('Tendência maior', t.trend || '—'),
         kv('Fase de Wyckoff', t.wyckoff || '—'), kv('Emoção antes / depois', `${t.emotionBefore || '—'} / ${t.emotionAfter || '—'}`), kv('Seguiu o plano', yesNo(t.followedPlan)),
+        kv('Erros', (t.errors || []).join(', ') || '—'),
         kv('Respeitou o stop', yesNo(t.respectedStop)), kv('Nota da execução', t.rating ? '★'.repeat(t.rating) : '—'), kv('Notícia', t.news || '—')),
       t.violations?.length ? h('div', { class: 'callout danger' }, h('b', {}, 'Fora do plano'), h('ul', { style: { margin: '6px 0 0', paddingLeft: '18px' } }, t.violations.map((v) => h('li', {}, v)))) : null,
       t.notes ? [h('b', {}, 'Por que entrou'), h('div', { class: 'note' }, t.notes)] : null,
@@ -370,6 +385,7 @@ function studentText(stu) {
     `Últimos 90 dias: ${s.n} trades reais, resultado ${money(s.total)}, acerto ${s.winRate != null ? fmt(s.winRate * 100, 0) + '%' : '—'}, payoff ${s.payoff != null ? fmt(s.payoff, 2) : '—'}, R médio ${s.avgR != null ? fmt(s.avgR, 2) : '—'}, drawdown máximo ${money(s.maxDD)}, maior sequência de perdas ${s.maxLossStreak}.`,
     `Dentro do plano: ${sm.planned ? fmt((sm.inPlan / sm.planned) * 100, 0) + '%' : 'não preenchido'}. Quebras de plano: ${vio.map((g) => `${g.key} (${g.n}x, ${money(g.total)})`).join('; ') || 'nenhuma'}.`,
     `Setups: ${setups.map((g) => `${g.key} (${g.n} trades, ${money(g.total)})`).join('; ') || '—'}.`,
+    `Erros marcados: ${sm.errGroups.map((g) => `${g.key} (${g.n}x, ${money(g.total)})`).join('; ') || 'nenhum'}; operados sem erro: ${sm.clean.length} de ${sm.tagged.length} etiquetados.`,
     `Emoção antes da entrada: ${emo.map((g) => `${g.key} (${g.n} trades, ${money(g.total)})`).join('; ') || 'não preenchida'}.`,
     `Dias sem operar: ${sm.days.length} (${sm.days.filter((d) => d.decision === 'certo').length} avaliados como acerto, ${sm.days.filter((d) => d.decision === 'perdi').length} como oportunidade perdida).`,
     `Estudos: ${(stu.studies || []).length} no total.`,

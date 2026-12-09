@@ -1,6 +1,6 @@
 // Janela de registro/edição de trade. Regra de ouro: os campos essenciais primeiro, o resto em "Mais detalhes".
 import { h, modal, field, select, toast, toLocalInput, fromLocalInput, money, fmt, signClass, imagesFromPaste, shrinkImage, blobUrl, imageViewer, pickFile } from '../ui.js';
-import { loadCatalog, assetOrDefault, MARKETS, WYCKOFF_PHASES, TRENDS, SESSIONS, EMOTIONS } from '../assets.js';
+import { loadCatalog, assetOrDefault, MARKETS, WYCKOFF_PHASES, TRENDS, SESSIONS, EMOTIONS, NO_ERROR, saveErrorTags } from '../assets.js';
 import { tradeResult } from '../calc.js';
 import { saveTrade, enrichedTrades, enrich, usdRate } from '../store.js';
 import { getPlan, todayStatus, checkTrade, positionSize } from '../plan.js';
@@ -20,6 +20,37 @@ export async function openTradeForm(existing = null, onSaved = () => {}, preset 
     ...preset,
   };
   let modalRef = null;
+  // Etiquetas de erro: várias podem ser marcadas; "Operado sem erro" exclui as outras
+  let errors = [...(t.errors || [])];
+  const errorChips = h('div', { class: 'chips err-chips' });
+  const newTag = h('input', { placeholder: 'Nova etiqueta', style: { width: '170px' } });
+  function drawErrors() {
+    const tags = [NO_ERROR, ...catalog.errorTags, ...errors.filter((e) => e !== NO_ERROR && !catalog.errorTags.includes(e))];
+    errorChips.replaceChildren(...tags.map((tag) => h('button', {
+      type: 'button',
+      class: 'tagchip' + (errors.includes(tag) ? ' on' : '') + (tag === NO_ERROR ? ' ok' : ''),
+      onclick: () => {
+        if (tag === NO_ERROR) errors = errors.includes(NO_ERROR) ? [] : [NO_ERROR];
+        else errors = errors.includes(tag) ? errors.filter((e) => e !== tag) : [...errors.filter((e) => e !== NO_ERROR), tag];
+        drawErrors();
+      },
+    }, tag === NO_ERROR ? '✓ ' + tag : tag)));
+  }
+  const addTag = async () => {
+    const v = newTag.value.trim();
+    if (!v) return;
+    if (!catalog.errorTags.includes(v) && v !== NO_ERROR) await saveErrorTags([...catalog.errorTags, v]);
+    errors = [...errors.filter((e) => e !== NO_ERROR && e !== v), v];
+    newTag.value = '';
+    drawErrors();
+  };
+  newTag.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } });
+  const errorBox = h('div', { class: 'err-box' },
+    h('div', { class: 'row', style: { justifyContent: 'space-between', marginBottom: '6px' } },
+      h('b', {}, 'Erros na operação'), h('span', { class: 'hint' }, 'marque todos que aconteceram, ou "Operado sem erro"')),
+    errorChips,
+    h('div', { class: 'row', style: { marginTop: '8px' } }, newTag, h('button', { type: 'button', class: 'btn small', onclick: addTag }, '+ Adicionar etiqueta')));
+  drawErrors();
   let side = t.side || 'C';
   let kind = t.kind || 'real';
   let rating = t.rating || 0;
@@ -102,6 +133,7 @@ export async function openTradeForm(existing = null, onSaved = () => {}, preset 
       field('Setup', setupBox),
     ),
     h('div', { class: 'preview', id: 'preview' }),
+    errorBox,
     h('details', { class: 'more', open: !!existing },
       h('summary', {}, 'Mais detalhes: contexto, emoções e plano'),
       h('div', { class: 'form-grid' },
@@ -152,7 +184,7 @@ export async function openTradeForm(existing = null, onSaved = () => {}, preset 
       setup: (val('setupSel') === '__novo' ? val('setupNew') : val('setupSel')).trim(),
       trend: val('trend'), wyckoff: val('wyckoff'), session: val('session'), timeframe: val('timeframe').trim(),
       emotionBefore: val('emotionBefore'), emotionAfter: val('emotionAfter'),
-      followedPlan: val('followedPlan'), respectedStop: val('respectedStop'),
+      followedPlan: val('followedPlan'), respectedStop: val('respectedStop'), errors,
       news: val('news').trim(), notes: val('notes'), lesson: val('lesson'),
       checklist: form.querySelector('#rules-box') ? { items: [...form.querySelectorAll('input[name=rule]:checked')].map((i) => Number(i.value)), total: form.querySelectorAll('input[name=rule]').length } : t.checklist,
     };

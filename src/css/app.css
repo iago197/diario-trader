@@ -357,3 +357,13 @@ td.clip { max-width: 460px; white-space: nowrap; overflow: hidden; text-overflow
 .mentor-note { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--panel-2); display: flex; flex-direction: column; gap: 6px; }
 .mentor-note textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: var(--text); font: inherit; }
 .callout.mentor { border-left-color: var(--accent); }
+/* Etiquetas de erro */
+.err-box { margin: 12px 0 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.err-box input { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; color: var(--text); font: inherit; }
+.tagchip { border: 1px solid var(--line); background: var(--panel); color: var(--text); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.tagchip:hover { background: var(--hover); }
+.tagchip.on { background: color-mix(in srgb, var(--neg) 18%, var(--panel)); border-color: var(--neg); }
+.tagchip.ok.on { background: color-mix(in srgb, var(--pos) 18%, var(--panel)); border-color: var(--pos); }
+.errtag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--neg); color: var(--text); margin: 0 4px 4px 0; }
+.errtag.ok { border-color: var(--pos); }
+.update-link { display: block; margin-bottom: 6px; padding: 6px 8px; border-radius: 8px; background: var(--sel); color: var(--text); text-decoration: none; font-weight: 600; }
