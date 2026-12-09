@@ -28,7 +28,7 @@ export async function render(root, params = {}) {
   const filters = h('div', { class: 'filters' },
     h('input', { type: 'search', placeholder: 'Buscar ativo, setup, anotação...', value: state.text, oninput: onF('text'), style: { minWidth: '220px' } }),
     labeled(select('period', [['all', 'Todo o período'], ['today', 'Hoje'], ['week', 'Esta semana'], ['month', 'Este mês'], ['30d', 'Últimos 30 dias'], ['90d', 'Últimos 90 dias'], ['year', 'Este ano']], state.period), onF('period')),
-    labeled(select('kind', [['all', 'Reais e estudos'], ['real', 'Só reais'], ['estudo', 'Só estudos/backtest']], state.kind), onF('kind')),
+    labeled(select('kind', [['all', 'Reais e estudos'], ['real', 'Só reais'], ['estudo', 'Só estudos/backtest'], ['semop', 'Só dias sem operar']], state.kind), onF('kind')),
     labeled(select('market', [['', 'Todos os mercados'], ...MARKETS], state.market), onF('market')),
     labeled(select('asset', [['', 'Todos os ativos'], ...assets], state.asset), onF('asset')),
     labeled(select('setup', [['', 'Todos os setups'], ...setups], state.setup), onF('setup')),
@@ -43,8 +43,15 @@ export async function render(root, params = {}) {
 
   let visible = [];
   function draw() {
-    visible = filterTrades(all, { ...state, ...periodRange(state.period) });
-    drawDays();
+    visible = state.kind === 'semop' ? [] : filterTrades(all, { ...state, ...periodRange(state.period) });
+    const days = drawDays();
+    if (state.kind === 'semop') {
+      summary.replaceChildren(card('Dias sem operar', days, 'no período e na busca escolhidos'));
+      tableBox.replaceChildren(days ? '' : h('div', { class: 'empty' }, h('h3', {}, 'Nenhum dia sem operar'), h('p', {}, 'Registre pelo botão "Dia sem operar".')));
+      tableBox.style.display = days ? 'none' : '';
+      return;
+    }
+    tableBox.style.display = '';
     const s = stats(visible.filter((t) => !t.open).map((t) => ({ net: t.netBRL, r: t.r, date: t.entryAt })));
     summary.replaceChildren(
       card('Trades', s.n, `${s.wins} ganhos · ${s.losses} perdas`),
@@ -92,7 +99,7 @@ export async function render(root, params = {}) {
       if (q && ![d.assets, d.reason, d.expected, d.happened, d.lesson].join(' ').toLowerCase().includes(q)) return false;
       return true;
     });
-    if (!shown.length) { daysBox.replaceChildren(); return; }
+    if (!shown.length) { daysBox.replaceChildren(); return 0; }
     daysBox.replaceChildren(
       h('h3', { style: { margin: '22px 0 10px' } }, 'Dias sem operar', h('small', { class: 'muted' }, ` · ${shown.length}`)),
       h('div', { class: 'table-wrap' }, h('table', {},
@@ -102,6 +109,7 @@ export async function render(root, params = {}) {
           h('td', {}, d.assets || h('span', { class: 'muted' }, '—')),
           h('td', { class: 'clip' }, d.reason),
           h('td', {}, d.decision ? h('span', { class: d.decision === 'certo' ? 'pos' : d.decision === 'perdi' ? 'neg' : 'muted' }, decisionLabel(d.decision)) : '—')))))));
+    return shown.length;
   }
 
   function exportCSV() {

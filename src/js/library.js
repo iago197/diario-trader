@@ -84,6 +84,28 @@ function liquidez() {
   };
 }
 
+function liquidezInternaExterna() {
+  // range com topo e fundo externos; dentro dele, topos iguais menores e um FVG (liquidez interna)
+  const { candles, at } = legs([104, 100, 108.4, 103.5, 106.2, 104.8, 106.2, 102.4, 111.6, 107], [3, 3, 3, 2, 2, 3, 3, 3, 3], 0.4, { 1: { down: 0.4 } });
+  const top = candles[at[2]][1], bottom = candles[at[1]][2];
+  const sweep = at[8];
+  candles[sweep][1] = Math.max(candles[sweep][1], top + 1.2);
+  // FVG de verdade: o maior candle de alta da última subida, entre a máxima do anterior e a mínima do seguinte
+  let fi = at[7] + 1;
+  for (let i = at[7] + 1; i < at[8]; i++) if (candles[i][3] - candles[i][0] > candles[fi][3] - candles[fi][0]) fi = i;
+  const fTop = candles[fi + 1][2], fBot = candles[fi - 1][1];
+  return {
+    title: 'Liquidez interna e externa (BSL e SSL)', candles,
+    marks: [
+      { type: 'line', price: top, from: at[2], to: 'end', color: 'neg', label: 'BSL externa (topo do range)' },
+      { type: 'line', price: bottom, from: at[1], to: 'end', color: 'pos', label: 'SSL externa (fundo do range)' },
+      { type: 'line', price: 106.4, from: at[4], to: at[6] + 1, color: 'warn', label: 'BSL interna' },
+      fTop > fBot ? { type: 'zone', from: fi - 1, to: fi + 1, top: fTop, bottom: fBot, color: 'accent', label: 'FVG (interna)' } : null,
+      { type: 'label', at: [sweep, candles[sweep][1]], text: 'busca a liquidez externa', pos: 'above', color: 'neg' },
+    ].filter(Boolean),
+  };
+}
+
 function premiumDiscount() {
   const { candles, at } = legs([103, 100, 109, 106, 120, 113, 107.5], 3, 0.5);
   return {
@@ -213,9 +235,18 @@ const BASE_CONCEPTS = [
   },
   {
     id: 'liquidez', category: 'SMC', title: 'Liquidez e captura de liquidez', tags: ['SMC'],
-    keywords: ['liquidez', 'liquidity', 'sweep', 'captura de liquidez', 'stop hunt', 'caca stop', 'topos iguais', 'fundos iguais', 'bsl', 'ssl'],
-    charts: [liquidez],
-    text: `**Liquidez** são as ordens paradas em níveis óbvios: stops acima de topos iguais (BSL, buy-side liquidity) e abaixo de fundos iguais (SSL, sell-side liquidity). Quem opera grande precisa dessa liquidez para executar.
+    keywords: ['liquidez', 'liquidity', 'sweep', 'captura de liquidez', 'stop hunt', 'caca stop', 'topos iguais', 'fundos iguais', 'bsl', 'ssl', 'buy side liquidity', 'sell side liquidity', 'liquidez interna', 'liquidez externa', 'irl', 'erl'],
+    charts: [liquidez, liquidezInternaExterna],
+    text: `**Liquidez** são as ordens paradas em níveis óbvios, principalmente stops. Quem opera grande precisa dessa liquidez para executar, por isso o preço costuma ir buscá-la.
+
+**BSL e SSL**
+- **BSL (Buy Side Liquidity):** liquidez de compra, **acima** dos topos. São os stops de quem está vendido e as ordens de compra de quem espera o rompimento. Ficam acima de topos iguais, topos de swing, PDH, PWH.
+- **SSL (Sell Side Liquidity):** liquidez de venda, **abaixo** dos fundos. São os stops de quem está comprado e as vendas de rompimento. Ficam abaixo de fundos iguais, fundos de swing, PDL, PWL.
+
+**Liquidez externa e interna**
+- **Externa:** a BSL e a SSL que ficam nos **extremos do range** (o topo e o fundo que delimitam o movimento atual). É o alvo maior do preço.
+- **Interna:** o que fica **dentro do range**: topos e fundos menores, topos iguais intermediários e **FVGs**. São alvos menores e regiões de reação no caminho.
+- O preço costuma alternar entre as duas: depois de buscar uma liquidez externa, volta para uma interna (por exemplo, um FVG) e então segue para a próxima externa.
 
 **Captura de liquidez (sweep):** o preço passa do nível, aciona os stops e **fecha de volta** do outro lado. O pavio fica para fora, o corpo volta para dentro.
 

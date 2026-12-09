@@ -14,8 +14,6 @@ export const DECISIONS = [
 ];
 export const decisionLabel = (v) => (DECISIONS.find(([k]) => k === v) || [, '—'])[1];
 
-const SHOTS = [['esperado', 'O que eu esperava'], ['aconteceu', 'O que o preço fez']];
-
 export const todayKey = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -30,15 +28,8 @@ export async function openNoTradeForm(existing = null, onSaved = () => {}) {
   const kept = existing ? await db.imagesOf(existing.id) : [];
   const removed = new Set();
   const added = []; // { blob, moment }
-  let target = 'esperado';
-
   const ta = (name, value, ph) => h('textarea', { name, placeholder: ph }, value || '');
-  const zones = {};
-  const pasteSeg = h('div', { class: 'seg' }, SHOTS.map(([k, l]) => h('button', { type: 'button', class: k === target ? 'on' : '', onclick: () => setTarget(k) }, l)));
-  function setTarget(k) {
-    target = k;
-    [...pasteSeg.children].forEach((b, i) => { b.className = SHOTS[i][0] === k ? 'on' : ''; });
-  }
+  const thumbs = h('div', { class: 'thumbs' });
 
   const form = h('form', { onsubmit: (e) => e.preventDefault() },
     h('div', { class: 'callout info', style: { marginTop: 0 } }, 'Ficar de fora também é operar. Registrar o porquê mostra se você está sendo seletivo ou perdendo boas oportunidades.'),
@@ -52,31 +43,22 @@ export async function openNoTradeForm(existing = null, onSaved = () => {}) {
       h('div', { class: 'span-4' }, field('O que o preço fez', ta('happened', d.happened, 'Ex.: não voltou na zona e subiu direto; ou voltou e rompeu para baixo.'))),
       h('div', { class: 'span-4' }, field('O que aprendi', ta('lesson', d.lesson, 'O que manter, o que ajustar no plano.')))),
     h('div', { style: { marginTop: '14px' } },
-      h('div', { class: 'row', style: { justifyContent: 'space-between', marginBottom: '8px' } },
-        h('b', {}, 'Prints'),
-        h('span', { class: 'hint row' }, 'Ctrl+V cola em: ', pasteSeg)),
-      h('div', { class: 'grid-2', style: { gap: '12px' } }, SHOTS.map(([k, l]) => {
-        zones[k] = h('div', { class: 'thumbs' });
-        return h('div', {},
-          h('div', { class: 'muted', style: { fontSize: '12.5px', marginBottom: '6px' } }, l),
-          h('div', { class: 'drop', onclick: async () => { setTarget(k); const f = await pickFile('image/*'); if (f) add(f, k); } }, 'Clique para escolher ou cole com Ctrl+V'),
-          zones[k]);
-      }))));
+      h('b', {}, 'Print com a sua marcação'),
+      h('div', { class: 'drop', style: { marginTop: '8px' }, onclick: async () => { const f = await pickFile('image/*'); if (f) add(f); } }, 'Cole com Ctrl+V ou clique para escolher'),
+      thumbs));
 
   function drawThumbs() {
-    for (const [k] of SHOTS) {
-      const items = [
-        ...kept.filter((i) => !removed.has(i.id) && i.moment === k).map((i) => ({ blob: i.blob, rm: () => { removed.add(i.id); drawThumbs(); } })),
-        ...added.map((a, idx) => ({ ...a, idx })).filter((a) => a.moment === k).map((a) => ({ blob: a.blob, rm: () => { added.splice(a.idx, 1); drawThumbs(); } })),
-      ];
-      zones[k].replaceChildren(...items.map((it) => h('div', { class: 'thumb' },
-        h('img', { src: blobUrl(it.blob), onclick: () => imageViewer(it.blob) }),
-        h('button', { type: 'button', class: 'x', title: 'Remover', onclick: it.rm }, '✕'))));
-    }
+    const items = [
+      ...kept.filter((i) => !removed.has(i.id)).map((i) => ({ blob: i.blob, rm: () => { removed.add(i.id); drawThumbs(); } })),
+      ...added.map((a, idx) => ({ blob: a.blob, rm: () => { added.splice(idx, 1); drawThumbs(); } })),
+    ];
+    thumbs.replaceChildren(...items.map((it) => h('div', { class: 'thumb' },
+      h('img', { src: blobUrl(it.blob), onclick: () => imageViewer(it.blob) }),
+      h('button', { type: 'button', class: 'x', title: 'Remover', onclick: it.rm }, '✕'))));
   }
-  async function add(file, moment = target) { added.push({ blob: await shrinkImage(file), moment }); drawThumbs(); }
+  async function add(file) { added.push({ blob: await shrinkImage(file), moment: 'marcacao' }); drawThumbs(); }
   drawThumbs();
-  const onPaste = (e) => { const imgs = imagesFromPaste(e); if (imgs.length) { e.preventDefault(); imgs.forEach((f) => add(f)); } };
+  const onPaste = (e) => { const imgs = imagesFromPaste(e); if (imgs.length) { e.preventDefault(); imgs.forEach(add); } };
   document.addEventListener('paste', onPaste);
 
   modal({
@@ -114,11 +96,6 @@ export async function openNoTradeForm(existing = null, onSaved = () => {}) {
 export async function openNoTradeDetail(d, onChange = () => {}) {
   const imgs = await db.imagesOf(d.id);
   const block = (title, text) => (text ? [h('b', {}, title), h('div', { class: 'note' }, text)] : null);
-  const shots = (k, l) => {
-    const list = imgs.filter((i) => i.moment === k);
-    return h('div', {}, h('div', { class: 'muted', style: { fontSize: '12.5px', margin: '6px 0' } }, l),
-      list.length ? h('div', { class: 'big-shots' }, list.map((i) => h('img', { src: blobUrl(i.blob), onclick: () => imageViewer(i.blob) }))) : h('p', { class: 'muted' }, 'Sem print.'));
-  };
   modal({
     title: `Sem operar · ${dayLabel(d.date)}`,
     wide: true,
@@ -131,7 +108,7 @@ export async function openNoTradeDetail(d, onChange = () => {}) {
       block('O que eu esperava que o preço fizesse', d.expected),
       block('O que o preço fez', d.happened),
       block('O que aprendi', d.lesson),
-      h('div', { class: 'grid-2', style: { gap: '12px' } }, SHOTS.map(([k, l]) => shots(k, l)))),
+      imgs.length ? h('div', { class: 'big-shots' }, h('b', { style: { display: 'block', margin: '8px 0' } }, 'Print'), imgs.map((i) => h('img', { src: blobUrl(i.blob), onclick: () => imageViewer(i.blob) }))) : h('p', { class: 'muted' }, 'Sem print.')),
     actions: [
       { label: 'Excluir', kind: 'danger', onClick: async () => {
         if (!(await confirmBox('Excluir dia', 'Excluir este registro e os prints? Não dá para desfazer.', 'Excluir', true))) return false;

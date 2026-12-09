@@ -338,10 +338,10 @@ export function askMentorAboutNoTrade(d, imgs = []) {
   pending = {
     title: `Sem operar: ${d.date.split('-').reverse().join('/')}`,
     text: {
-      text: `Hoje fiquei de fora do mercado e registrei no meu diário. Avalie de forma didática se a decisão de não entrar foi coerente com o que eu esperava e com o que o preço fez (veja os prints: primeiro o que eu esperava, depois o que aconteceu). Diga se estou sendo seletivo do jeito certo ou deixando passar oportunidades do meu próprio plano, e o que observar da próxima vez. Não dê sinal de entrada.\n\nDia: ${d.date.split('-').reverse().join('/')}\nAtivos: ${d.assets || '—'}\nPor que não entrei: ${d.reason || '—'}\nO que eu esperava: ${d.expected || '—'}\nO que o preço fez: ${d.happened || '—'}\nMinha avaliação: ${dec}\nComo eu estava: ${d.emotion || '—'}\nO que aprendi: ${d.lesson || '—'}`,
+      text: `Hoje fiquei de fora do mercado e registrei no meu diário. Avalie de forma didática se a decisão de não entrar foi coerente com o que eu esperava e com o que o preço fez (veja o print com a minha marcação). Diga se estou sendo seletivo do jeito certo ou deixando passar oportunidades do meu próprio plano, e o que observar da próxima vez. Não dê sinal de entrada.\n\nDia: ${d.date.split('-').reverse().join('/')}\nAtivos: ${d.assets || '—'}\nPor que não entrei: ${d.reason || '—'}\nO que eu esperava: ${d.expected || '—'}\nO que o preço fez: ${d.happened || '—'}\nMinha avaliação: ${dec}\nComo eu estava: ${d.emotion || '—'}\nO que aprendi: ${d.lesson || '—'}`,
       display: `Revisão do dia sem operar (${d.date.split('-').reverse().join('/')})`,
     },
-    images: [...imgs.filter((i) => i.moment === 'esperado'), ...imgs.filter((i) => i.moment !== 'esperado')].slice(0, 4).map((i) => i.blob),
+    images: imgs.slice(0, 4).map((i) => i.blob),
     opts: { forceAI: true },
   };
   location.hash = '#/mentor';

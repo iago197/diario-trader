@@ -179,7 +179,7 @@ function calendar(rows, refresh, skipDays = []) {
         const v = byDay.get(i + 1);
         const sk = v == null ? skips.get(i + 1) : null;
         if (sk) return h('div', { class: 'day skip', style: { cursor: 'pointer' }, title: sk.reason, onclick: () => openNoTradeDetail(sk, refresh) },
-          h('div', { class: 'd' }, i + 1), h('div', { class: 'nt' }, 'sem operar'));
+          h('div', { class: 'd' }, i + 1), h('div', { class: 'nt' }, 'Não configurou operação'));
         return h('div', { class: 'day' + (v > 0 ? ' win' : v < 0 ? ' loss' : '') },
           h('div', { class: 'd' }, i + 1), v != null ? h('div', { class: signClass(v) }, fmt(v, 0)) : null);
       })));

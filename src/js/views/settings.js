@@ -1,7 +1,7 @@
 // Configurações: IA, importação do Profit, backup, ativos, setups e preferências.
 import { h, toast, modal, confirmBox, money, fmt, dateTime, dateOnly, saveFile, pickFile, openExternal, select } from '../ui.js';
 import { getKey, setKey, testKey } from '../ai.js';
-import { loadCatalog, saveAssets, saveSetups, DEFAULT_ASSETS, MARKETS, assetOrDefault } from '../assets.js';
+import { loadCatalog, saveAssets, saveSetups, DEFAULT_ASSETS, MARKETS, assetOrDefault, resetCatalogCache } from '../assets.js';
 import { decodeFile, parseProfitCSV } from '../profit.js';
 import { importTrades, usdRate } from '../store.js';
 import { tradeResult } from '../calc.js';
@@ -19,6 +19,7 @@ export async function render(root) {
       assetsSection(catalog, () => render(root)),
       setupsSection(catalog, () => render(root)),
       await prefsSection(),
+      resetSection(),
       aboutSection()));
 }
 
@@ -207,6 +208,38 @@ async function prefsSection() {
         window.dispatchEvent(new Event('theme-changed'));
         e.target.parentElement.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === e.target));
       } }, l)))));
+}
+
+// Zera o app: trades, estudos, dias sem operar, conversas, plano, revisões, ativos e setups.
+function resetSection() {
+  return h('div', { class: 'panel', style: { borderColor: 'color-mix(in srgb, var(--neg) 45%, var(--line))' } },
+    h('h3', {}, 'Redefinir para o padrão'),
+    h('p', { class: 'muted' }, 'Apaga todos os registros e planos e deixa o app como na primeira instalação. Faça um backup antes se quiser guardar alguma coisa.'),
+    h('button', { class: 'btn danger', onclick: () => {
+      const typed = h('input', { placeholder: 'Digite ZERAR', autocomplete: 'off', style: { width: '200px' } });
+      const keep = h('input', { type: 'checkbox', checked: true });
+      modal({
+        title: 'Redefinir para o padrão',
+        body: h('div', {},
+          h('p', {}, 'Isto apaga ', h('b', {}, 'tudo'), ': trades, estudos, dias sem operar, prints, conversas com o Pavio, plano, revisões semanais, ativos e setups. ', h('b', {}, 'Não dá para desfazer.')),
+          h('label', { class: 'row', style: { margin: '10px 0' } }, keep, 'Manter a minha chave do Pavio IA'),
+          h('p', { class: 'muted' }, 'Para confirmar, digite ZERAR:'), typed),
+        actions: [
+          { label: 'Cancelar' },
+          { label: 'Apagar tudo', kind: 'danger', onClick: async () => {
+            if (typed.value.trim().toUpperCase() !== 'ZERAR') { toast('Digite ZERAR para confirmar.', 'err'); return false; }
+            const key = keep.checked ? await db.getSetting('geminiKey', '') : '';
+            await db.clearAll();
+            if (key) await db.setSetting('geminiKey', key);
+            try { localStorage.clear(); } catch { /* sem armazenamento local */ }
+            resetCatalogCache();
+            toast('App redefinido.', 'ok');
+            setTimeout(() => { location.hash = '#/inicio'; location.reload(); }, 600);
+            return true;
+          } },
+        ],
+      });
+    } }, 'Redefinir para o padrão'));
 }
 
 function aboutSection() {
