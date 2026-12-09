@@ -2,6 +2,8 @@
 import { h, money, fmt, signClass } from '../ui.js';
 import { enrichedTrades, filterTrades, periodRange, noTradeDays } from '../store.js';
 import { openNoTradeDetail } from './noTrade.js';
+import { getFeedback, fromMentor } from '../mentorData.js';
+import { openFeedbackModal } from './feedback.js';
 import { stats, groupBy } from '../calc.js';
 import { openTradeForm } from './tradeForm.js';
 import * as db from '../db.js';
@@ -30,7 +32,9 @@ export async function render(root) {
   const dow = new Date().getDay(), hr = new Date().getHours();
   const reviewDue = (dow === 5 && hr >= 17) || dow === 6 || dow === 0;
   const reviewDone = reviewDue && !!(await db.getSetting('review:' + weekRange(Date.now() - (dow === 0 ? 864e5 : 0)).key, null));
+  const fb = await getFeedback();
   const banners = [
+    fb && !fb.seen ? h('div', { class: 'callout mentor' }, h('b', {}, `Novo retorno ${fromMentor(fb.mentorName)}: `), `${fb.general ? 'recado geral e ' : ''}${fb.notes.length} comentário(s). `, h('a', { href: '#', onclick: (e) => { e.preventDefault(); openFeedbackModal().then(() => render(root)); } }, 'Ver agora')) : null,
     st ? h('div', { class: 'callout ' + (st.level === 'stop' ? 'danger' : st.level === 'warn' ? '' : 'ok') },
       h('b', {}, 'Hoje: '), `${money(st.result)} em ${st.count} trade(s). ${st.message} `, h('a', { href: '#/plano' }, 'Ver plano')) : null,
     reviewDue && !reviewDone ? h('div', { class: 'callout info' }, h('b', {}, 'Revisão semanal: '), 'reserve 10 minutos para revisar a semana. ', h('a', { href: '#/plano?tab=revisao' }, 'Fazer agora')) : null,
@@ -138,7 +142,7 @@ function equityChart(curve) {
   return svg;
 }
 
-function barList(groups, onClick) {
+export function barList(groups, onClick) {
   if (!groups.length) return h('p', { class: 'muted' }, 'Sem dados no período.');
   const maxAbs = Math.max(...groups.map((g) => Math.abs(g.total)), 1);
   return h('div', { class: 'bar-list' }, groups.slice(0, 14).map((g) => {

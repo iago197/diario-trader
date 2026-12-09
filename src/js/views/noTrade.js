@@ -5,6 +5,7 @@ import { saveNoTradeDay, deleteNoTradeDay } from '../store.js';
 import { EMOTIONS } from '../assets.js';
 import { askMentorAboutNoTrade } from './mentor.js';
 import * as db from '../db.js';
+import { feedbackCallout } from './feedback.js';
 
 export const DECISIONS = [
   ['', '—'],
@@ -95,6 +96,7 @@ export async function openNoTradeForm(existing = null, onSaved = () => {}) {
 
 export async function openNoTradeDetail(d, onChange = () => {}) {
   const imgs = await db.imagesOf(d.id);
+  const fbBox = await feedbackCallout('day', d.id);
   const block = (title, text) => (text ? [h('b', {}, title), h('div', { class: 'note' }, text)] : null);
   modal({
     title: `Sem operar · ${dayLabel(d.date)}`,
@@ -104,6 +106,7 @@ export async function openNoTradeDetail(d, onChange = () => {}) {
         d.assets ? h('span', { class: 'tag' }, d.assets) : null,
         d.decision ? h('span', { class: 'tag' + (d.decision === 'certo' ? ' c' : d.decision === 'perdi' ? ' v' : '') }, decisionLabel(d.decision)) : null,
         d.emotion ? h('span', { class: 'tag' }, d.emotion) : null),
+      fbBox,
       block('Por que não entrei', d.reason),
       block('O que eu esperava que o preço fizesse', d.expected),
       block('O que o preço fez', d.happened),

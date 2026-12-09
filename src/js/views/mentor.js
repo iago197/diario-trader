@@ -361,6 +361,19 @@ export function askMentorAboutReplay(s, entries = [], imgs = []) {
   location.hash = '#/mentor';
 }
 
+export function askMentorAboutStudent(name, text) {
+  pending = {
+    title: `Mentorado: ${name}`.slice(0, 50),
+    text: {
+      text: `Sou o mentor e estou acompanhando o aluno ${name}. Abaixo está o resumo do diário dele. Faça uma análise didática para eu usar na mentoria: pontos fortes, os 2 ou 3 problemas mais importantes (disciplina, gestão de risco, setups, emoções), o que perguntar a ele na próxima aula e 1 ou 2 exercícios práticos. Não dê sinal de entrada.\n\n${text}`,
+      display: `Análise do mentorado ${name}`,
+    },
+    images: [],
+    opts: { forceAI: true },
+  };
+  location.hash = '#/mentor';
+}
+
 export function askMentorAboutConcept(c) {
   pending = {
     title: `Conceito: ${c.title}`,

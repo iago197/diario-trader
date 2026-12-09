@@ -7,6 +7,7 @@ import { MARKETS } from '../assets.js';
 import { openTradeForm } from './tradeForm.js';
 import { askMentorAboutTrade } from './mentor.js';
 import * as db from '../db.js';
+import { feedbackCallout } from './feedback.js';
 
 const state = { kind: 'all', market: '', asset: '', setup: '', result: '', plan: '', period: 'all', text: '' };
 
@@ -140,6 +141,7 @@ export async function openDetail(t, onChange = () => {}) {
   document.querySelector('.drawer')?.remove();
   const imgs = await db.imagesOf(t.id);
   const rate = await usdRate();
+  const fbBox = await feedbackCallout('trade', t.id);
   const close = () => { drawer.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('.overlay')) close(); };
   document.addEventListener('keydown', onKey);
@@ -185,6 +187,7 @@ export async function openDetail(t, onChange = () => {}) {
         kv('Nota da execução', t.rating ? '★'.repeat(t.rating) : '—'),
         t.averaged ? kv('Preço médio', 'Sim (várias execuções)') : null,
       ),
+      fbBox,
       t.violations?.length ? h('div', { class: 'callout danger' }, h('b', {}, 'Fora do plano'), h('ul', { style: { margin: '6px 0 0', paddingLeft: '18px' } }, t.violations.map((v) => h('li', {}, v)))) : null,
       t.notes ? [h('b', {}, 'Por que entrei'), h('div', { class: 'note' }, t.notes)] : null,
       t.lesson ? [h('b', {}, 'O que aprendi'), h('div', { class: 'note' }, t.lesson)] : null,

@@ -11,8 +11,10 @@ import * as mentor from './views/mentor.js';
 import * as settings from './views/settings.js';
 import * as library from './views/library.js';
 import * as plan from './views/plan.js';
+import * as mentorados from './views/mentorados.js';
+import { isMentor, installId } from './mentorData.js';
 
-const routes = { inicio: dashboard, trades, estudos: studies, biblioteca: library, plano: plan, mentor, config: settings };
+const routes = { inicio: dashboard, trades, estudos: studies, biblioteca: library, plano: plan, mentor, mentorados, config: settings };
 
 async function route() {
   const [path, query] = (location.hash.replace(/^#\/?/, '') || 'inicio').split('?');
@@ -52,6 +54,10 @@ async function init() {
   $('#brand-logo').innerHTML = logoSVG(36);
   document.documentElement.dataset.theme = await db.getSetting('theme', 'dark');
   await loadCatalog();
+  await installId();
+  const drawMentorNav = async () => { $('#nav-mentorados').hidden = !(await isMentor()); };
+  await drawMentorNav();
+  window.addEventListener('mentor-changed', drawMentorNav);
   if (window.__TAURI__?.app?.getVersion) {
     window.__TAURI__.app.getVersion().then((v) => { window.APP_VERSION = v; }).catch(() => {});
   }

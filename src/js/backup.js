@@ -8,7 +8,7 @@ export async function exportBackup() {
   const JSZip = window.JSZip;
   const zip = new JSZip();
   const data = {};
-  for (const name of ['trades', 'studies', 'chats', 'settings', 'days']) data[name] = await db.getAll(name);
+  for (const name of ['trades', 'studies', 'chats', 'settings', 'days', 'students']) data[name] = await db.getAll(name);
   // a chave da IA é pessoal: não vai no backup
   data.settings = data.settings.filter((s) => s.key !== 'geminiKey' && s.key !== 'geminiModels' && s.key !== 'geminiModelsAt');
   const images = await db.getAll('images');
@@ -41,6 +41,7 @@ export async function restoreBackup({ zip, data }) {
   await db.putMany('chats', data.chats || []);
   await db.putMany('settings', data.settings || []);
   await db.putMany('days', data.days || []);
+  await db.putMany('students', data.students || []);
   if (keepKey) await db.setSetting('geminiKey', keepKey);
   const imgs = [];
   for (const m of data.images || []) {

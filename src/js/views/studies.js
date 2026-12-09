@@ -5,6 +5,7 @@ import { stats } from '../calc.js';
 import { askMentorAboutStudy, askMentorAboutReplay } from './mentor.js';
 import { openTradeForm } from './tradeForm.js';
 import * as db from '../db.js';
+import { feedbackCallout } from './feedback.js';
 
 const state = { tag: '', text: '' };
 
@@ -151,6 +152,7 @@ function addEntry(s, onDone) {
 async function openStudyDetail(s, onChange) {
   const imgs = await db.imagesOf(s.id);
   const entries = isReplay(s) ? await tradesOfStudy(s.id) : [];
+  const fbBox = await feedbackCallout('study', s.id);
   const reopen = () => { m.close(); onChange(); openStudyDetail(s, onChange); };
   let entriesBox = null;
   if (isReplay(s)) {
@@ -180,6 +182,7 @@ async function openStudyDetail(s, onChange) {
       h('div', { class: 'row', style: { marginBottom: '12px' } },
         h('span', { class: 'muted' }, [s.asset, dateOnly(s.date || s.createdAt)].filter(Boolean).join(' · ')),
         (s.tags || []).map((t) => h('span', { class: 'tag' }, t))),
+      fbBox,
       entriesBox,
       s.notes ? h('div', { class: 'note' }, s.notes) : null,
       h('div', { class: 'big-shots' }, imgs.map((i) => h('img', { src: blobUrl(i.blob), onclick: () => imageViewer(i.blob) })))),

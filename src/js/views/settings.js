@@ -7,6 +7,7 @@ import { importTrades, usdRate } from '../store.js';
 import { tradeResult } from '../calc.js';
 import { exportBackup, readBackup, restoreBackup } from '../backup.js';
 import * as db from '../db.js';
+import { isMentor, unlockMentor, lockMentor, importFeedback, saveFeedback, getFeedback, fromMentor } from '../mentorData.js';
 
 export async function render(root) {
   const catalog = await loadCatalog();
@@ -16,6 +17,7 @@ export async function render(root) {
       await aiSection(),
       profitSection(catalog),
       await backupSection(),
+      await mentorSection(() => render(root)),
       assetsSection(catalog, () => render(root)),
       setupsSection(catalog, () => render(root)),
       await prefsSection(),
@@ -144,6 +146,38 @@ async function backupSection() {
       } }, 'Restaurar backup')));
 }
 
+async function mentorSection(refresh) {
+  const mentor = await isMentor();
+  const fb = await getFeedback();
+  const code = h('input', { placeholder: 'Código de ativação', autocomplete: 'off', style: { width: '220px', background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: '8px', padding: '7px 10px' } });
+  return h('div', { class: 'panel' },
+    h('h3', {}, 'Mentoria'),
+    h('p', { class: 'muted' }, 'Para o mentor acompanhar você: faça um backup e envie o arquivo .zip. Quando ele devolver o arquivo de retorno (.json), importe aqui para ver os comentários dele nos seus trades, estudos e dias sem operar.'),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn', onclick: async () => {
+        const file = await pickFile('.json,application/json');
+        if (!file) return;
+        try {
+          const { data, otherPerson } = await importFeedback(file);
+          if (otherPerson && !(await confirmBox('Retorno de outra pessoa?', 'Este retorno foi feito para outro aluno. Importar mesmo assim?', 'Importar'))) return;
+          await saveFeedback(data);
+          toast(`Retorno ${fromMentor(data.mentorName)} importado: ${data.notes.length} comentário(s).`, 'ok');
+          refresh();
+        } catch (e) { toast(e.message || String(e), 'err'); }
+      } }, 'Importar retorno do mentor'),
+      fb ? h('button', { class: 'btn ghost small', onclick: () => import('./feedback.js').then((m) => m.openFeedbackModal()) }, 'Ver retorno') : null,
+      fb ? h('span', { class: 'hint' }, `Último retorno ${fromMentor(fb.mentorName)}, ${dateTime(new Date(fb.createdAt).getTime())} · ${fb.notes.length} comentário(s)`) : null),
+    h('div', { style: { borderTop: '1px solid var(--line)', marginTop: '14px', paddingTop: '12px' } },
+      mentor
+        ? h('div', { class: 'row' }, h('span', { class: 'pos' }, '✓ Modo mentor ativo: o menu "Mentorados" está liberado.'),
+          h('button', { class: 'btn small ghost', onclick: async () => { await lockMentor(); window.dispatchEvent(new Event('mentor-changed')); refresh(); } }, 'Desativar'))
+        : h('div', { class: 'row' }, h('span', {}, 'É mentor? Ative o painel:'), code,
+          h('button', { class: 'btn', onclick: async () => {
+            if (await unlockMentor(code.value)) { toast('Modo mentor ativado.', 'ok'); window.dispatchEvent(new Event('mentor-changed')); refresh(); }
+            else toast('Código inválido.', 'err');
+          } }, 'Ativar'))));
+}
+
 function assetsSection(catalog, refresh) {
   const rows = catalog.assets.map((a) => ({ ...a }));
   const body = h('tbody');
@@ -193,8 +227,11 @@ async function prefsSection() {
   const rate = await usdRate();
   const theme = await db.getSetting('theme', 'dark');
   const rateInput = h('input', { type: 'number', step: '0.01', value: rate, style: { width: '110px', background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: '8px', padding: '7px 10px' } });
+  const nameInput = h('input', { value: await db.getSetting('userName', ''), placeholder: 'Seu nome', style: { width: '220px', background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: '8px', padding: '7px 10px' } });
   return h('div', { class: 'panel' },
     h('h3', {}, 'Preferências'),
+    h('div', { class: 'row', style: { marginBottom: '12px' } }, h('span', {}, 'Seu nome (vai no backup, para o mentor saber de quem é):'), nameInput,
+      h('button', { class: 'btn', onclick: async () => { await db.setSetting('userName', nameInput.value.trim()); toast('Nome salvo.', 'ok'); } }, 'Salvar')),
     h('div', { class: 'row' }, h('span', {}, 'Cotação do dólar para somar resultados (US$ 1 = R$):'), rateInput,
       h('button', { class: 'btn', onclick: async () => {
         const v = Number(rateInput.value);
