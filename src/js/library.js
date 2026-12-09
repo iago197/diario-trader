@@ -2,6 +2,7 @@
 import { C, legs, mirror } from './chartsvg.js';
 import { TA_CONCEPTS } from './library-ta.js';
 import { riscoIlustracao, estatisticaIlustracao } from './library-art.js';
+import { SMC_EXTRA, TA_EXTRA, ORDER } from './library-smc.js';
 
 // ---------- Gráficos-exemplo ----------
 
@@ -17,7 +18,6 @@ function obAlta() {
     candles,
     marks: [
       { type: 'zone', from: 8, to: 'end', top: 103.8, bottom: 100.5, color: 'pos', label: 'Order Block' },
-      { type: 'zone', from: 10, to: 13, top: 110.1, bottom: 105.9, color: 'accent', label: 'FVG' },
       { type: 'line', price: 111, from: 3, to: 11, color: 'warn', label: 'BOS' },
       { type: 'label', at: [8, 100.5], text: 'último candle de baixa', pos: 'below' },
       { type: 'label', at: [15, 102.4], text: 'reteste e reação', pos: 'below', color: 'pos' },
@@ -228,7 +228,7 @@ const BASE_CONCEPTS = [
   },
   {
     id: 'premium-discount', category: 'SMC', title: 'Premium e Desconto', tags: ['SMC'],
-    keywords: ['premium', 'discount', 'desconto', 'equilibrio', 'ote', 'zona premium'],
+    keywords: ['premium', 'discount', 'desconto', 'equilibrio', 'zona premium'],
     charts: [premiumDiscount],
     text: `Trace um range do fundo ao topo de uma perna. A metade de cima é **premium** (caro) e a de baixo é **desconto** (barato). O meio (50%) é o **equilíbrio**.
 
@@ -321,7 +321,13 @@ Acerto baixo não é problema se o payoff compensa, e acerto alto não salva pay
 ];
 
 export const CATEGORIES = ['Candles', 'Figuras gráficas', 'Análise técnica', 'Teoria de Dow', 'Elliott', 'SMC', 'Wyckoff', 'Notícias', 'Risco e estatística'];
-export const CONCEPTS = [...TA_CONCEPTS, ...BASE_CONCEPTS];
+const ALL = [...TA_CONCEPTS, ...TA_EXTRA, ...BASE_CONCEPTS, ...SMC_EXTRA];
+// agrupa por categoria e, onde houver, segue a ordem definida
+export const CONCEPTS = CATEGORIES.flatMap((cat) => {
+  const list = ALL.filter((c) => c.category === cat);
+  const ord = ORDER[cat];
+  return ord ? list.sort((a, b) => (ord.indexOf(a.id) + 1 || 99) - (ord.indexOf(b.id) + 1 || 99)) : list;
+});
 
 const norm = (s) => ' ' + String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9%]+/g, ' ') + ' ';
 

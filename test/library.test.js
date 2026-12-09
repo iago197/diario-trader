@@ -23,6 +23,20 @@ test('perguntas conceituais vão para a biblioteca', () => {
   assert.equal(matchConcept('Como lidar com a vontade de recuperar uma perda?'), null);
 });
 
+test('novos conceitos: OTE, máximas/mínimas anteriores, VWAP e ajuste', () => {
+  assert.equal(matchConcept('O que é a OTE?').id, 'ote');
+  assert.equal(matchConcept('o que é PDH e PDL').id, 'pdh-pdl');
+  assert.equal(matchConcept('pwl').id, 'pwh-pwl');
+  assert.equal(matchConcept('O que é PMH?').id, 'pmh-pml');
+  assert.equal(matchConcept('Como usar a VWAP?').id, 'vwap');
+  assert.equal(matchConcept('O que é o preço de ajuste?').id, 'ajuste');
+  assert.equal(matchConcept('O que é POC?').id, 'volume-profile');
+  const smc = CONCEPTS.filter((c) => c.category === 'SMC').map((c) => c.id);
+  assert.deepEqual(smc, ['order-block', 'fvg', 'bos-choch', 'liquidez', 'premium-discount', 'ote', 'pdh-pdl', 'pwh-pwl', 'pmh-pml', 'volume-profile']);
+  const ob = CONCEPTS.find((c) => c.id === 'order-block').charts[0]();
+  assert.ok(!ob.marks.some((m) => m.label === 'FVG'));
+});
+
 test('separa texto, conceitos, gráfico e marcações', () => {
   const r = parseAnswer('Texto\n\n[[conceito:fvg]]\n\n```grafico\n{"candles":[[1,2,0.5,1.5],[1.5,2,1,1.8],[1.8,2.2,1.6,2]],"marks":[]}\n```\n\n```marcacoes\n{"imagem":1,"itens":[{"tipo":"zona","box_2d":[1,2,3,4]}]}\n```');
   assert.equal(r.clean, 'Texto');

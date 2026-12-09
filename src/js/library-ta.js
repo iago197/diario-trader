@@ -518,7 +518,7 @@ São **regiões**, não linhas exatas. Quanto mais vezes testadas e quanto mais 
 **Na B3:** prefira o volume de contratos ou financeiro do próprio ativo (WIN, WDO). Em Forex à vista, o volume é só de ticks da corretora.`,
   },
   {
-    id: 'volume-profile', title: 'Perfil de volume e POC', category: 'Análise técnica', tags: ['Análise técnica', 'Volume'],
+    id: 'volume-profile', title: 'Perfil de volume e POC', category: 'SMC', tags: ['SMC', 'Volume'],
     keywords: ['poc', 'point of control', 'ponto de controle', 'volume profile', 'perfil de volume', 'vah', 'val', 'area de valor', 'value area', 'hvn', 'lvn', 'vpoc'],
     charts: [volumeProfile],
     text: `O **perfil de volume** (volume profile) mostra o volume negociado **em cada preço**, num histograma deitado ao lado do gráfico. Ele responde: onde o mercado aceitou negociar e onde passou rápido?
