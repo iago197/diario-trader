@@ -347,3 +347,9 @@ select option { background: var(--panel); color: var(--text); }
 .btn.danger:hover { background: color-mix(in srgb, var(--neg) 10%, transparent); }
 .suggestions button:hover { background: var(--hover); }
 .study:hover { box-shadow: 0 0 0 1px var(--accent); }
+
+/* Rótulos dos gráficos: contorno da cor do fundo para ler por cima de candles e linhas */
+.edu-chart text.lbl { paint-order: stroke; stroke: var(--panel-2); stroke-width: 4px; stroke-linejoin: round; }
+td.clip { max-width: 460px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calendar .day.skip { background: color-mix(in srgb, var(--accent) 12%, var(--panel-2)); }
+.calendar .day .nt { font-size: 10.5px; color: var(--accent-2); }

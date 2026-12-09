@@ -1,7 +1,7 @@
 // Trader de IA: conversas guardadas no PC, com análise didática de prints.
 import { h, toast, blobUrl, imageViewer, imagesFromPaste, shrinkImage, pickFile, renderMarkdown, confirmBox, money, fmt, dateTime } from '../ui.js';
 import { ask, friendlyError, getKey } from '../ai.js';
-import { enrichedTrades } from '../store.js';
+import { enrichedTrades, noTradeDays } from '../store.js';
 import { stats, groupBy } from '../calc.js';
 import * as db from '../db.js';
 import { matchConcept, getConcept } from '../library.js';
@@ -285,6 +285,10 @@ async function studentContext() {
     const s = stats(rows);
     const bySetup = groupBy(rows.filter((t) => t.setup), (t) => t.setup).filter((g) => g.n >= 3).sort((a, b) => b.total - a.total);
     const parts = [`Últimos 90 dias: ${s.n} trades reais, acerto ${fmt((s.winRate || 0) * 100, 0)}%, payoff ${fmt(s.payoff, 2)}, resultado ${money(s.total)}.`];
+    try {
+      const days = (await noTradeDays()).filter((d) => new Date(d.date + 'T12:00').getTime() > Date.now() - 90 * 864e5);
+      if (days.length) parts.push(`Dias registrados sem operar: ${days.length} (${days.filter((d) => d.decision === 'certo').length} avaliados como acerto, ${days.filter((d) => d.decision === 'perdi').length} como oportunidade perdida).`);
+    } catch { /* sem dias */ }
     if (bySetup.length) parts.push('Setups: ' + bySetup.slice(0, 5).map((g) => `${g.key} (${g.n} trades, ${money(g.total)})`).join('; ') + '.');
     return parts.join(' ') + ' Use isso só se for útil para a pergunta.';
   } catch {
@@ -325,6 +329,34 @@ export function askMentorAboutStudy(s, imgs = []) {
       display: `Análise do estudo "${s.title || s.asset || 'sem título'}"`,
     },
     images: imgs.slice(0, 4).map((i) => i.blob),
+  };
+  location.hash = '#/mentor';
+}
+
+export function askMentorAboutNoTrade(d, imgs = []) {
+  const dec = { certo: 'acho que ficar de fora foi correto', perdi: 'acho que perdi uma oportunidade válida', incerto: 'ainda não sei se ficar de fora foi certo' }[d.decision] || '—';
+  pending = {
+    title: `Sem operar: ${d.date.split('-').reverse().join('/')}`,
+    text: {
+      text: `Hoje fiquei de fora do mercado e registrei no meu diário. Avalie de forma didática se a decisão de não entrar foi coerente com o que eu esperava e com o que o preço fez (veja os prints: primeiro o que eu esperava, depois o que aconteceu). Diga se estou sendo seletivo do jeito certo ou deixando passar oportunidades do meu próprio plano, e o que observar da próxima vez. Não dê sinal de entrada.\n\nDia: ${d.date.split('-').reverse().join('/')}\nAtivos: ${d.assets || '—'}\nPor que não entrei: ${d.reason || '—'}\nO que eu esperava: ${d.expected || '—'}\nO que o preço fez: ${d.happened || '—'}\nMinha avaliação: ${dec}\nComo eu estava: ${d.emotion || '—'}\nO que aprendi: ${d.lesson || '—'}`,
+      display: `Revisão do dia sem operar (${d.date.split('-').reverse().join('/')})`,
+    },
+    images: [...imgs.filter((i) => i.moment === 'esperado'), ...imgs.filter((i) => i.moment !== 'esperado')].slice(0, 4).map((i) => i.blob),
+    opts: { forceAI: true },
+  };
+  location.hash = '#/mentor';
+}
+
+export function askMentorAboutReplay(s, entries = [], imgs = []) {
+  const lines = entries.map((t, i) => `${i + 1}. ${t.side === 'V' ? 'Venda' : 'Compra'} ${t.assetCode} entrada ${t.entryPrice} stop ${t.stop || '—'} saída ${t.exitPrice ?? 'aberto'} → ${t.r != null ? t.r.toFixed(2) + 'R' : '—'} (${t.setup || 'sem setup'})`).join('\n');
+  pending = {
+    title: `Replay: ${(s.title || s.asset || 'sem título').slice(0, 40)}`,
+    text: {
+      text: `Analise de forma didática este ${s.studyType === 'backtest' ? 'backtest' : 'replay'} do meu caderno. Comente as marcações, as decisões e as entradas (ou a decisão de não entrar). Não dê sinal de entrada.\n\nTítulo: ${s.title || '—'}\nAtivo: ${s.asset || '—'}\nTeve entrada: ${s.hadTrade === 'sim' ? 'sim' : s.hadTrade === 'nao' ? 'não' : '—'}\n${s.hadTrade === 'nao' ? 'Por que não entrei: ' + (s.noTradeReason || '—') + '\n' : ''}Entradas:\n${lines || '—'}\nAnotações: ${s.notes || '—'}`,
+      display: `Análise do replay "${s.title || s.asset || 'sem título'}"`,
+    },
+    images: imgs.slice(0, 4).map((i) => i.blob),
+    opts: { forceAI: true },
   };
   location.hash = '#/mentor';
 }

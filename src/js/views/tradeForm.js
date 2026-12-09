@@ -4,9 +4,10 @@ import { loadCatalog, assetOrDefault, MARKETS, WYCKOFF_PHASES, TRENDS, SESSIONS,
 import { tradeResult } from '../calc.js';
 import { saveTrade, enrichedTrades, enrich, usdRate } from '../store.js';
 import { getPlan, todayStatus, checkTrade, positionSize } from '../plan.js';
+import { openNoTradeForm } from './noTrade.js';
 import * as db from '../db.js';
 
-export async function openTradeForm(existing = null, onSaved = () => {}) {
+export async function openTradeForm(existing = null, onSaved = () => {}, preset = {}) {
   const catalog = await loadCatalog();
   const lastAsset = await db.getSetting('lastAsset', 'WIN');
   const plan = await getPlan();
@@ -16,7 +17,9 @@ export async function openTradeForm(existing = null, onSaved = () => {}) {
   const t = existing ? { ...existing } : {
     kind: 'real', side: 'C', assetCode: lastAsset, setup: '',
     entryAt: Date.now(), qty: 1, rating: 0, followedPlan: '', respectedStop: '',
+    ...preset,
   };
+  let modalRef = null;
   let side = t.side || 'C';
   let kind = t.kind || 'real';
   let rating = t.rating || 0;
@@ -76,7 +79,9 @@ export async function openTradeForm(existing = null, onSaved = () => {}) {
     assetList,
     !existing && status && status.level !== 'ok' ? h('div', { class: 'callout ' + (status.level === 'stop' ? 'danger' : ''), style: { marginTop: 0 } },
       h('b', {}, 'Plano de trading: '), status.message, ` Resultado de hoje: ${money(status.result)} · ${status.count} trade(s).`) : null,
-    h('div', { class: 'row', style: { justifyContent: 'space-between', marginBottom: '14px' } }, kindSeg,
+    h('div', { class: 'row', style: { justifyContent: 'space-between', marginBottom: '14px' } },
+      h('div', { class: 'row' }, kindSeg,
+        !existing ? h('button', { type: 'button', class: 'btn small ghost', title: 'Registrar o dia sem entradas, com o porquê', onclick: () => { modalRef?.close(); openNoTradeForm(null, onSaved); } }, 'Não operei hoje') : null),
       h('span', { class: 'hint' }, 'Dica: Ctrl+V cola o print direto aqui')),
     plan.active && plan.rules.trim() ? h('details', { class: 'more', open: !existing, style: { marginTop: 0, borderTop: 'none', paddingTop: 0, marginBottom: '12px' } },
       h('summary', {}, 'Checklist do meu plano'),
@@ -237,9 +242,10 @@ export async function openTradeForm(existing = null, onSaved = () => {}) {
     let saved = await saveTrade(c);
     const violations = checkTrade(enrich(saved, catalog, rate), plan, allTrades, rate);
     if (violations.length || (saved.violations && saved.violations.length)) {
-      saved = await saveTrade({ ...saved, violations, followedPlan: saved.followedPlan || (violations.length ? 'nao' : saved.followedPlan) });
+      // fora do plano é sempre "não seguiu o plano", mesmo que o campo diga outra coisa
+      saved = await saveTrade({ ...saved, violations, followedPlan: violations.length ? 'nao' : saved.followedPlan });
     }
-    if (violations.length) toast('Fora do plano: ' + violations.join('; '), 'err');
+    if (violations.length) toast('Fora do plano: ' + violations.join('; ') + '. Registrado como "Não seguiu o plano".', 'err');
     for (const id of removed) await db.del('images', id);
     for (const a of added) await db.addImage(saved.id, a.blob, a.moment);
     await db.setSetting('lastAsset', saved.assetCode);
@@ -248,7 +254,7 @@ export async function openTradeForm(existing = null, onSaved = () => {}) {
     return true;
   }
 
-  modal({
+  modalRef = modal({
     title: existing ? `Editar trade · ${existing.assetCode}` : 'Novo trade',
     body: form,
     wide: true,

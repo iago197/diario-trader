@@ -8,7 +8,7 @@ export async function exportBackup() {
   const JSZip = window.JSZip;
   const zip = new JSZip();
   const data = {};
-  for (const name of ['trades', 'studies', 'chats', 'settings']) data[name] = await db.getAll(name);
+  for (const name of ['trades', 'studies', 'chats', 'settings', 'days']) data[name] = await db.getAll(name);
   // a chave da IA é pessoal: não vai no backup
   data.settings = data.settings.filter((s) => s.key !== 'geminiKey' && s.key !== 'geminiModels' && s.key !== 'geminiModelsAt');
   const images = await db.getAll('images');
@@ -21,7 +21,7 @@ export async function exportBackup() {
   }
   zip.file('dados.json', JSON.stringify({ format: FORMAT, version: 1, exportedAt: new Date().toISOString(), ...data, images: imgMeta }));
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
-  return { bytes, counts: { trades: data.trades.length, studies: data.studies.length, images: images.length } };
+  return { bytes, counts: { trades: data.trades.length, studies: data.studies.length, days: data.days.length, images: images.length } };
 }
 
 export async function readBackup(file) {
@@ -40,6 +40,7 @@ export async function restoreBackup({ zip, data }) {
   await db.putMany('studies', data.studies || []);
   await db.putMany('chats', data.chats || []);
   await db.putMany('settings', data.settings || []);
+  await db.putMany('days', data.days || []);
   if (keepKey) await db.setSetting('geminiKey', keepKey);
   const imgs = [];
   for (const m of data.images || []) {

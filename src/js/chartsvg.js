@@ -78,7 +78,10 @@ export function renderChart(ex, { width = 720, height = 340 } = {}) {
   const { candles, marks = [] } = ex;
   const n = candles.length;
   const vol = marks.find((m) => m.type === 'volume');
-  const P = { l: 14, r: 120, t: (ex.title ? 34 : 16) + (marks.some((m) => m.type === 'band') ? 22 : 0), b: 18 + (vol ? height * 0.2 : 0) };
+  // margem direita do tamanho do maior rótulo que fica à direita (não corta texto)
+  const rightLabels = marks.filter((m) => (m.type === 'line' || m.type === 'zone') && (m.to === 'end' || m.to == null) && m.label || (m.type === 'trend' || m.type === 'series') && m.label).map((m) => String(m.label));
+  const rightW = Math.max(0, ...rightLabels.map((l) => l.length * 7 + 16));
+  const P = { l: 14, r: Math.min(230, Math.max(120, rightW)), t: (ex.title ? 34 : 16) + (marks.some((m) => m.type === 'band') ? 22 : 0), b: 18 + (vol ? height * 0.2 : 0) };
   const prices = candles.filter(Boolean).flatMap((k) => [k[1], k[2]]);
   for (const mk of marks) {
     if (mk.type === 'series') prices.push(...(mk.values || []).filter((v) => v != null));
@@ -98,9 +101,11 @@ export function renderChart(ex, { width = 720, height = 340 } = {}) {
   const XE = (i) => (i === 'end' || i == null ? width - P.r : X(i));
   const Y = (p) => P.t + (1 - (p - lo) / (hi - lo)) * (height - P.t - P.b);
   const out = [];
-  // rótulos à direita não podem se sobrepor
-  const used = [];
-  const freeY = (y) => { let t = y; for (let k = 0; k < 8 && used.some((u) => Math.abs(u - t) < 14); k++) t += 14; used.push(t); return t; };
+  // Rótulos: desenhados por último (nada passa por cima), com contorno da cor do fundo
+  // e afastados uns dos outros quando se encostam.
+  const labels = [];
+  const L = (x, y, text, o = {}) => labels.push({ x, y, text: String(text), size: o.size || 12, weight: o.weight || '', anchor: o.anchor || 'start', fill: o.fill || 'var(--text)', alts: o.alts || [[0, 14], [0, -14], [0, 28], [0, -28]], fixed: !!o.fixed });
+  const freeY = (y) => y; // compatibilidade: a separação agora é feita no fim
   out.push(`<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" class="edu-chart" role="img" aria-label="${esc(ex.title || 'Exemplo de gráfico')}">`);
   out.push(`<rect x="0" y="0" width="${width}" height="${height}" rx="10" fill="var(--panel-2)"/>`);
   if (ex.title) out.push(`<text x="${P.l + 4}" y="22" font-size="14" font-weight="600" fill="var(--text)">${esc(ex.title)}</text>`);
@@ -110,8 +115,8 @@ export function renderChart(ex, { width = 720, height = 340 } = {}) {
     const y1 = Y(Math.max(mk.top, mk.bottom)), y2 = Y(Math.min(mk.top, mk.bottom));
     out.push(`<rect x="${x1}" y="${y1}" width="${Math.max(2, x2 - x1)}" height="${Math.max(2, y2 - y1)}" fill="${col(mk.color)}" fill-opacity="0.16" stroke="${col(mk.color)}" stroke-opacity="0.7" stroke-dasharray="4 3"/>`);
     if (mk.label) {
-      if (mk.to === 'end' || mk.to == null) out.push(`<text x="${x2 + 6}" y="${freeY((y1 + y2) / 2 + 4)}" font-size="12" font-weight="600" fill="${col(mk.color)}">${esc(mk.label)}</text>`);
-      else out.push(`<text x="${x1 + 3}" y="${y1 - 5}" font-size="12" font-weight="600" fill="${col(mk.color)}">${esc(mk.label)}</text>`);
+      if (mk.to === 'end' || mk.to == null) L(x2 + 6, (y1 + y2) / 2 + 4, mk.label, { weight: 600, fill: col(mk.color) });
+      else L(x1 + 3, y1 - 5, mk.label, { weight: 600, fill: col(mk.color), alts: [[0, 18], [0, -14]] });
     }
   }
   // perfil de volume (barras horizontais à direita da área dos candles)
@@ -140,7 +145,7 @@ export function renderChart(ex, { width = 720, height = 340 } = {}) {
       const up = candles[i][3] >= candles[i][0];
       out.push(`<rect x="${X(i) - bw / 2}" y="${base - hgt}" width="${bw}" height="${hgt}" fill="${up ? 'var(--pos)' : 'var(--neg)'}" fill-opacity="0.45"/>`);
     });
-    out.push(`<text x="${P.l + 4}" y="${base - vh + 2}" font-size="11" fill="var(--muted)">Volume</text>`);
+    L(P.l + 4, base - vh + 2, 'Volume', { size: 11, fill: 'var(--muted)' });
   }
   candles.forEach((k, i) => {
     if (!k) return;
@@ -157,8 +162,8 @@ export function renderChart(ex, { width = 720, height = 340 } = {}) {
       const x1 = X(mk.from ?? 0), x2 = XE(mk.to), y = Y(mk.price);
       out.push(`<line x1="${x1}" x2="${x2}" y1="${y}" y2="${y}" stroke="${col(mk.color)}" stroke-width="1.6" ${mk.dash === false ? '' : 'stroke-dasharray="6 4"'}/>`);
       if (mk.label) {
-        if (mk.to === 'end' || mk.to == null) out.push(`<text x="${x2 + 6}" y="${freeY(y + 4)}" font-size="12" font-weight="600" fill="${col(mk.color)}">${esc(mk.label)}</text>`);
-        else out.push(`<text x="${x2 + 4}" y="${y - 5}" font-size="11.5" font-weight="600" text-anchor="end" fill="${col(mk.color)}">${esc(mk.label)}</text>`);
+        if (mk.to === 'end' || mk.to == null) L(x2 + 6, y + 4, mk.label, { weight: 600, fill: col(mk.color) });
+        else L(x2 + 4, y - 6, mk.label, { size: 11.5, weight: 600, anchor: 'end', fill: col(mk.color), alts: [[0, 19], [-40, -6], [-40, 19], [0, -20]] });
       }
     } else if (mk.type === 'arrow' && Array.isArray(mk.from) && Array.isArray(mk.to)) {
       const [x1, y1, x2, y2] = [X(mk.from[0]), Y(mk.from[1]), X(mk.to[0]), Y(mk.to[1])];
@@ -166,30 +171,30 @@ export function renderChart(ex, { width = 720, height = 340 } = {}) {
       const c = col(mk.color);
       out.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2"/>`);
       out.push(`<path d="M${x2},${y2} L${x2 - s * Math.cos(ang - 0.45)},${y2 - s * Math.sin(ang - 0.45)} L${x2 - s * Math.cos(ang + 0.45)},${y2 - s * Math.sin(ang + 0.45)} Z" fill="${c}"/>`);
-      if (mk.label) out.push(`<text x="${(x1 + x2) / 2 + 6}" y="${(y1 + y2) / 2}" font-size="12" fill="${c}">${esc(mk.label)}</text>`);
+      if (mk.label) L((x1 + x2) / 2 + 6, (y1 + y2) / 2, mk.label, { fill: c });
     } else if (mk.type === 'dot' && mk.at) {
       const x = X(mk.at[0]), y = Y(mk.at[1]);
       const below = mk.pos === 'below';
       out.push(`<circle cx="${x}" cy="${y}" r="3.5" fill="${col(mk.color)}"/>`);
-      if (mk.text) out.push(`<text x="${x}" y="${below ? y + 17 : y - 8}" font-size="11.5" font-weight="700" text-anchor="middle" fill="${col(mk.color)}">${esc(mk.text)}</text>`);
+      if (mk.text) L(x, below ? y + 17 : y - 8, mk.text, { size: 11.5, weight: 700, anchor: 'middle', fill: col(mk.color), alts: below ? [[0, 12], [18, 4], [-18, 4]] : [[0, -12], [18, -4], [-18, -4]], fixed: true });
     } else if (mk.type === 'trend' && Array.isArray(mk.from) && Array.isArray(mk.to)) {
       const [x1, y1, x2, y2] = [X(mk.from[0]), Y(mk.from[1]), X(mk.to[0]), Y(mk.to[1])];
       out.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col(mk.color)}" stroke-width="1.8" ${mk.dash ? 'stroke-dasharray="6 4"' : ''}/>`);
-      if (mk.label) out.push(`<text x="${x2 + 6}" y="${freeY(y2 + 4)}" font-size="12" font-weight="600" fill="${col(mk.color)}">${esc(mk.label)}</text>`);
+      if (mk.label) L(x2 + 6, y2 + 4, mk.label, { weight: 600, fill: col(mk.color) });
     } else if (mk.type === 'series' && Array.isArray(mk.values)) {
       const pts = mk.values.map((v, i) => (v == null || !isFinite(v) ? null : `${X(i).toFixed(1)},${Y(v).toFixed(1)}`));
       let d = '', pen = false;
       pts.forEach((p) => { if (!p) { pen = false; return; } d += (pen ? 'L' : 'M') + p; pen = true; });
       out.push(`<path d="${d}" fill="none" stroke="${col(mk.color)}" stroke-width="2"/>`);
       const lastI = mk.values.map((v, i) => (v == null ? -1 : i)).filter((i) => i >= 0).pop();
-      if (mk.label && lastI != null) out.push(`<text x="${width - P.r + 6}" y="${freeY(Y(mk.values[lastI]) + 4)}" font-size="12" font-weight="600" fill="${col(mk.color)}">${esc(mk.label)}</text>`);
+      if (mk.label && lastI != null) L(width - P.r + 6, Y(mk.values[lastI]) + 4, mk.label, { weight: 600, fill: col(mk.color) });
     } else if (mk.type === 'label' && mk.at && (mk.pos === 'right' || mk.pos === 'left')) {
       const x = X(mk.at[0]) + (mk.pos === 'right' ? bw / 2 + 10 : -bw / 2 - 10), y = Y(mk.at[1]);
       out.push(`<line x1="${mk.pos === 'right' ? X(mk.at[0]) + bw / 2 + 2 : X(mk.at[0]) - bw / 2 - 2}" x2="${mk.pos === 'right' ? x - 3 : x + 3}" y1="${y}" y2="${y}" stroke="${col(mk.color || 'muted')}" stroke-width="1"/>`);
-      out.push(`<text x="${x}" y="${y + 4}" font-size="12.5" text-anchor="${mk.pos === 'right' ? 'start' : 'end'}" fill="${col(mk.color || 'muted')}">${esc(mk.text)}</text>`);
+      L(x, y + 4, mk.text, { size: 12.5, anchor: mk.pos === 'right' ? 'start' : 'end', fill: col(mk.color || 'muted') });
     } else if (mk.type === 'label' && mk.at) {
       const x = X(mk.at[0]), y = Y(mk.at[1]);
-      out.push(`<text x="${x}" y="${mk.pos === 'below' ? y + 16 : y - 8}" font-size="12" text-anchor="middle" fill="${col(mk.color || 'muted')}">${esc(mk.text)}</text>`);
+      L(x, mk.pos === 'below' ? y + 16 : y - 8, mk.text, { anchor: 'middle', fill: col(mk.color || 'muted'), alts: mk.pos === 'below' ? [[0, 14], [0, 28]] : [[0, -14], [0, -28]] });
     } else if (mk.type === 'note' && Array.isArray(mk.lines)) {
       const lines = mk.lines.slice(0, 6).map(String);
       const w = Math.max(...lines.map((l) => l.length)) * 6.6 + 24, hgt = lines.length * 18 + 14;
@@ -203,6 +208,36 @@ export function renderChart(ex, { width = 720, height = 340 } = {}) {
       out.push(`<text x="${(x1 + x2) / 2}" y="${P.t - 8}" font-size="11" text-anchor="middle" fill="var(--muted)">${esc(mk.text)}</text>`);
     }
   }
+  const reserved = ex.title ? [{ x1: P.l, x2: P.l + 8 + ex.title.length * 8.2, y1: 6, y2: 28 }] : [];
+  out.push(placeLabels(labels, width, height, reserved));
   out.push('</svg>');
   return out.join('');
+}
+
+// Coloca os rótulos sem um encostar no outro: tenta a posição pedida e, se bater, as alternativas.
+function placeLabels(labels, width, height, reserved = []) {
+  const boxes = [...reserved];
+  const boxOf = (lb, x, y) => {
+    const w = lb.text.length * lb.size * (lb.weight ? 0.6 : 0.55);
+    let x1 = lb.anchor === 'middle' ? x - w / 2 : lb.anchor === 'end' ? x - w : x;
+    x1 = Math.max(4, Math.min(width - 4 - w, x1)); // não sai do quadro
+    const ax = lb.anchor === 'middle' ? x1 + w / 2 : lb.anchor === 'end' ? x1 + w : x1;
+    return { x1: x1 - 2, x2: x1 + w + 2, y1: y - lb.size, y2: y + 3, ax };
+  };
+  const hit = (b) => boxes.some((o) => b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1);
+  // pontos (topos, fundos, letras) primeiro: são os mais presos ao lugar
+  const order = [...labels].sort((a, b) => (b.fixed ? 1 : 0) - (a.fixed ? 1 : 0));
+  const parts = [];
+  for (const lb of order) {
+    let pos = null;
+    for (const [dx, dy] of [[0, 0], ...lb.alts]) {
+      const y = Math.max(lb.size + 2, Math.min(height - 4, lb.y + dy));
+      const b = boxOf(lb, lb.x + dx, y);
+      if (!hit(b)) { pos = { b, y }; break; }
+    }
+    if (!pos) { const b = boxOf(lb, lb.x, lb.y); pos = { b, y: lb.y }; }
+    boxes.push(pos.b);
+    parts.push(`<text class="lbl" x="${pos.b.ax.toFixed(1)}" y="${pos.y.toFixed(1)}" font-size="${lb.size}" ${lb.weight ? `font-weight="${lb.weight}"` : ''} text-anchor="${lb.anchor}" fill="${lb.fill}">${esc(lb.text)}</text>`);
+  }
+  return parts.join('');
 }

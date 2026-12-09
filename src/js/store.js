@@ -75,6 +75,28 @@ export async function studies() {
   return (await db.getAll('studies')).sort((a, b) => (b.date || b.createdAt) - (a.date || a.createdAt));
 }
 
+// Dias sem operar: ficar de fora também é operar.
+export async function noTradeDays() {
+  return (await db.getAll('days')).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function saveNoTradeDay(d) {
+  const now = Date.now();
+  const row = { ...d, id: d.id || db.uid(), createdAt: d.createdAt || now, updatedAt: now };
+  await db.put('days', row);
+  return row;
+}
+
+export async function deleteNoTradeDay(id) {
+  await db.deleteImagesOf(id);
+  await db.del('days', id);
+}
+
+// Entradas (trades de estudo) ligadas a um replay/backtest
+export async function tradesOfStudy(studyId) {
+  return (await enrichedTrades()).filter((t) => t.studyId === studyId).sort((a, b) => a.entryAt - b.entryAt);
+}
+
 // Importa trades evitando duplicados (mesma chave de importação).
 export async function importTrades(rows) {
   const existing = new Set((await db.getAll('trades')).map((t) => t.importKey).filter(Boolean));

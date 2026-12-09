@@ -1,7 +1,7 @@
 // Banco local (IndexedDB do WebView). Funciona igual no Windows e no Android.
 const DB_NAME = 'diario-trader';
-const DB_VERSION = 1;
-export const STORES = ['trades', 'studies', 'images', 'chats', 'settings'];
+const DB_VERSION = 2;
+export const STORES = ['trades', 'studies', 'images', 'chats', 'settings', 'days'];
 
 let dbPromise = null;
 
@@ -27,6 +27,10 @@ function open() {
       }
       if (!db.objectStoreNames.contains('settings')) {
         db.createObjectStore('settings', { keyPath: 'key' });
+      }
+      // v2: dias sem operar
+      if (!db.objectStoreNames.contains('days')) {
+        db.createObjectStore('days', { keyPath: 'id' }).createIndex('date', 'date');
       }
     };
     req.onsuccess = () => resolve(req.result);

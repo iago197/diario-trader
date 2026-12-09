@@ -1,6 +1,7 @@
 // Início: os números que mostram onde o aluno ganha e onde perde.
 import { h, money, fmt, signClass } from '../ui.js';
-import { enrichedTrades, filterTrades, periodRange } from '../store.js';
+import { enrichedTrades, filterTrades, periodRange, noTradeDays } from '../store.js';
+import { openNoTradeDetail } from './noTrade.js';
 import { stats, groupBy } from '../calc.js';
 import { openTradeForm } from './tradeForm.js';
 import * as db from '../db.js';
@@ -40,6 +41,9 @@ export async function render(root) {
   const planned = rows.filter((t) => t.followedPlan);
   const inPlan = planned.filter((t) => t.followedPlan === 'sim');
   const outPlan = planned.filter((t) => t.followedPlan === 'nao');
+  const days = state.kind === 'real' ? await noTradeDays() : [];
+  const { from: pFrom } = periodRange(state.period);
+  const daysInPeriod = days.filter((d) => !pFrom || new Date(d.date + 'T12:00').getTime() >= new Date(pFrom).setHours(0, 0, 0, 0));
 
   const cards = h('div', { class: 'cards' },
     card('Resultado', money(s.total), `${s.n} trades fechados`, signClass(s.total)),
@@ -50,6 +54,7 @@ export async function render(root) {
     card('Drawdown máximo', money(s.maxDD), 'maior queda desde um topo', s.maxDD ? 'neg' : ''),
     card('R médio', s.avgR != null ? fmt(s.avgR, 2) + 'R' : '—', 'só trades com stop', signClass(s.avgR)),
     card('Dentro do plano', planned.length ? fmt((inPlan.length / planned.length) * 100, 0) + '%' : '—', planned.length ? `fora do plano: ${money(sumNet(outPlan))}` : 'preencha "Seguiu o plano?"'),
+    state.kind === 'real' ? card('Dias sem operar', daysInPeriod.length, daysInPeriod.length ? `${daysInPeriod.filter((d) => d.decision === 'certo').length} de fora com acerto · ${daysInPeriod.filter((d) => d.decision === 'perdi').length} oportunidade(s) perdida(s)` : 'registre em Trades → Dia sem operar') : null,
   );
 
   const setupGroups = groupBy(rows, (t) => t.setup || 'Sem setup').sort((a, b) => b.total - a.total);
@@ -69,7 +74,7 @@ export async function render(root) {
       h('div', { class: 'panel' }, h('h3', {}, 'Por horário de entrada'), barList(hourGroups)),
       h('div', { class: 'panel' }, h('h3', {}, 'Por dia da semana'), barList(dowGroups))),
     h('div', { class: 'grid-2' },
-      h('div', { class: 'panel' }, h('h3', {}, 'Calendário'), calendar(calRows, () => render(root))),
+      h('div', { class: 'panel' }, h('h3', {}, 'Calendário'), calendar(calRows, () => render(root), days)),
       h('div', { class: 'panel' }, h('h3', {}, 'Emoção antes da entrada'),
         emoGroups.length ? barList(emoGroups) : h('p', { class: 'muted' }, 'Preencha a emoção nos trades (em "Mais detalhes") para ver como ela afeta o resultado.'))),
   );
@@ -148,7 +153,7 @@ function barList(groups, onClick) {
   }));
 }
 
-function calendar(rows, refresh) {
+function calendar(rows, refresh, skipDays = []) {
   const ref = state.calMonth ? new Date(state.calMonth) : new Date(Math.max(...rows.map((r) => r.date), Date.now()));
   const y = ref.getFullYear(), m = ref.getMonth();
   const byDay = new Map();
@@ -156,6 +161,8 @@ function calendar(rows, refresh) {
     const d = new Date(r.date);
     if (d.getFullYear() === y && d.getMonth() === m) byDay.set(d.getDate(), (byDay.get(d.getDate()) || 0) + r.net);
   });
+  const skips = new Map();
+  skipDays.forEach((d) => { const [yy, mm, dd] = d.date.split('-').map(Number); if (yy === y && mm - 1 === m) skips.set(dd, d); });
   const first = new Date(y, m, 1).getDay();
   const days = new Date(y, m + 1, 0).getDate();
   const total = [...byDay.values()].reduce((a, b) => a + b, 0);
@@ -170,6 +177,9 @@ function calendar(rows, refresh) {
       Array.from({ length: first }, () => h('div', { class: 'day blank' })),
       Array.from({ length: days }, (_, i) => {
         const v = byDay.get(i + 1);
+        const sk = v == null ? skips.get(i + 1) : null;
+        if (sk) return h('div', { class: 'day skip', style: { cursor: 'pointer' }, title: sk.reason, onclick: () => openNoTradeDetail(sk, refresh) },
+          h('div', { class: 'd' }, i + 1), h('div', { class: 'nt' }, 'sem operar'));
         return h('div', { class: 'day' + (v > 0 ? ' win' : v < 0 ? ' loss' : '') },
           h('div', { class: 'd' }, i + 1), v != null ? h('div', { class: signClass(v) }, fmt(v, 0)) : null);
       })));

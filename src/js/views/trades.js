@@ -1,6 +1,7 @@
 // Lista de trades com filtros e painel de detalhe.
 import { h, money, fmt, signClass, dateTime, confirmBox, toast, blobUrl, imageViewer, select } from '../ui.js';
-import { enrichedTrades, filterTrades, deleteTrade, periodRange, usdRate } from '../store.js';
+import { enrichedTrades, filterTrades, deleteTrade, periodRange, usdRate, noTradeDays } from '../store.js';
+import { openNoTradeForm, openNoTradeDetail, decisionLabel, dayLabel } from './noTrade.js';
 import { stats } from '../calc.js';
 import { MARKETS } from '../assets.js';
 import { openTradeForm } from './tradeForm.js';
@@ -12,6 +13,7 @@ const state = { kind: 'all', market: '', asset: '', setup: '', result: '', plan:
 export async function render(root, params = {}) {
   if (params.setup !== undefined) state.setup = params.setup;
   const all = await enrichedTrades();
+  const days = await noTradeDays();
   const assets = [...new Set(all.map((t) => t.assetBase))].sort();
   const setups = [...new Set(all.map((t) => t.setup).filter(Boolean))].sort();
 
@@ -19,6 +21,7 @@ export async function render(root, params = {}) {
     h('div', {}, h('h1', {}, 'Trades'), h('div', { class: 'sub' }, `${all.length} ${all.length === 1 ? 'registro' : 'registros'} no total`)),
     h('div', { class: 'row' },
       h('button', { class: 'btn', onclick: () => exportCSV() }, 'Exportar CSV'),
+      h('button', { class: 'btn', onclick: () => openNoTradeForm(null, () => render(root)) }, 'Dia sem operar'),
       h('button', { class: 'btn primary', onclick: () => openTradeForm(null, () => render(root)) }, '+ Novo trade')));
 
   const onF = (key) => (e) => { state[key] = e.target.value; draw(); };
@@ -35,11 +38,13 @@ export async function render(root, params = {}) {
 
   const summary = h('div', { class: 'cards' });
   const tableBox = h('div', { class: 'table-wrap' });
-  root.replaceChildren(head, filters, summary, tableBox);
+  const daysBox = h('div');
+  root.replaceChildren(head, filters, summary, tableBox, daysBox);
 
   let visible = [];
   function draw() {
     visible = filterTrades(all, { ...state, ...periodRange(state.period) });
+    drawDays();
     const s = stats(visible.filter((t) => !t.open).map((t) => ({ net: t.netBRL, r: t.r, date: t.entryAt })));
     summary.replaceChildren(
       card('Trades', s.n, `${s.wins} ganhos · ${s.losses} perdas`),
@@ -72,6 +77,31 @@ export async function render(root, params = {}) {
         h('td', {}, t.source === 'profit' ? h('span', { class: 'tag', title: 'Importado do Profit' }, 'Profit') : ''),
       ))),
     ));
+  }
+
+  // Dias sem operar (só entram com filtros que fazem sentido para eles: período, busca e ativo)
+  function drawDays() {
+    const { from, to } = periodRange(state.period);
+    const q = state.text.toLowerCase();
+    const shown = state.kind === 'estudo' || state.result || state.setup || state.plan || state.market ? [] : days.filter((d) => {
+      const [y, m, dd] = d.date.split('-').map(Number);
+      const ms = new Date(y, m - 1, dd).getTime();
+      if (from && ms < new Date(from).setHours(0, 0, 0, 0)) return false;
+      if (to && ms > to) return false;
+      if (state.asset && !String(d.assets || '').includes(state.asset)) return false;
+      if (q && ![d.assets, d.reason, d.expected, d.happened, d.lesson].join(' ').toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (!shown.length) { daysBox.replaceChildren(); return; }
+    daysBox.replaceChildren(
+      h('h3', { style: { margin: '22px 0 10px' } }, 'Dias sem operar', h('small', { class: 'muted' }, ` · ${shown.length}`)),
+      h('div', { class: 'table-wrap' }, h('table', {},
+        h('thead', {}, h('tr', {}, ['Dia', 'Ativos', 'Por que não entrei', 'Ficar de fora foi'].map((c) => h('th', {}, c)))),
+        h('tbody', {}, shown.map((d) => h('tr', { class: 'click', onclick: () => openNoTradeDetail(d, () => render(root)) },
+          h('td', {}, dayLabel(d.date)),
+          h('td', {}, d.assets || h('span', { class: 'muted' }, '—')),
+          h('td', { class: 'clip' }, d.reason),
+          h('td', {}, d.decision ? h('span', { class: d.decision === 'certo' ? 'pos' : d.decision === 'perdi' ? 'neg' : 'muted' }, decisionLabel(d.decision)) : '—')))))));
   }
 
   function exportCSV() {
