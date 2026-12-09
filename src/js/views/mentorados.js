@@ -77,6 +77,16 @@ async function shots(stu, ownerId, labelFn) {
     h('img', { src: blobUrl(i.blob), onclick: () => imageViewer(i.blob) })]));
 }
 
+async function removeStudent(stu, after) {
+  const ok = await confirmBox('Apagar aluno',
+    `Apagar ${stu.name} do painel? Os trades, estudos, dias sem operar e prints dele, e os seus comentários, saem deste computador. O Papyrus do aluno não é afetado. Não dá para desfazer.`,
+    'Apagar aluno', true);
+  if (!ok) return;
+  await deleteStudent(stu.id);
+  toast(`${stu.name} foi apagado do painel.`);
+  after();
+}
+
 // ---------- lista e comparativo ----------
 
 async function importFlow(onDone, expectId = null) {
@@ -119,7 +129,7 @@ async function list(root) {
   const pct = (a, b) => (b ? fmt((a / b) * 100, 0) + '%' : '—');
   root.replaceChildren(head,
     h('div', { class: 'table-wrap' }, h('table', {},
-      h('thead', {}, h('tr', {}, ['Aluno', 'Trades', 'Resultado', 'Acerto', 'Payoff', 'R médio', 'Dentro do plano', 'Fora do plano', 'Dias sem operar', 'Último trade', 'Backup de'].map((c, i) => h('th', { class: i >= 1 && i <= 8 ? 'num' : '' }, c)))),
+      h('thead', {}, h('tr', {}, ['Aluno', 'Trades', 'Resultado', 'Acerto', 'Payoff', 'R médio', 'Dentro do plano', 'Fora do plano', 'Dias sem operar', 'Último trade', 'Backup de', ''].map((c, i) => h('th', { class: i >= 1 && i <= 8 ? 'num' : '' }, c)))),
       h('tbody', {}, rows.map((r) => h('tr', { class: 'click', onclick: () => { location.hash = '#/mentorados?id=' + encodeURIComponent(r.stu.id); } },
         h('td', {}, h('b', {}, r.stu.name)),
         h('td', { class: 'num' }, r.s.n),
@@ -131,7 +141,8 @@ async function list(root) {
         h('td', { class: 'num ' + (r.broken.length ? 'neg' : '') }, r.broken.length),
         h('td', { class: 'num' }, r.days.length),
         h('td', {}, r.last ? dateOnly(r.last.entryAt) : '—'),
-        h('td', { class: 'muted' }, dateTime(r.stu.exportedAt))))))),
+        h('td', { class: 'muted' }, dateTime(r.stu.exportedAt)),
+        h('td', {}, h('button', { class: 'icon-btn', title: `Apagar ${r.stu.name}`, onclick: (e) => { e.stopPropagation(); removeStudent(r.stu, () => list(root)); } }, '🗑'))))))),
     h('p', { class: 'hint', style: { marginTop: '10px' } }, 'Só trades reais no período escolhido. Clique num aluno para ver os detalhes.'));
 }
 
@@ -150,7 +161,8 @@ async function detail(root, id) {
     h('div', { class: 'row' },
       h('button', { class: 'btn', onclick: () => importFlow(refresh, stu.installId) }, 'Atualizar com novo backup'),
       h('button', { class: 'btn', onclick: () => askMentorAboutStudent(stu.name, studentText(stu)) }, '✦ Analisar com o Pavio'),
-      h('button', { class: 'btn primary', onclick: () => exportFeedback(stu) }, `Exportar retorno${nNotes ? ` (${nNotes})` : ''}`)));
+      h('button', { class: 'btn primary', onclick: () => exportFeedback(stu) }, `Exportar retorno${nNotes ? ` (${nNotes})` : ''}`),
+      h('button', { class: 'btn danger', title: 'Apagar este aluno do painel', onclick: () => removeStudent(stu, () => { location.hash = '#/mentorados'; }) }, 'Apagar aluno')));
   const tabs = seg([['numeros', 'Números'], ['trades', 'Trades'], ['estudos', 'Estudos'], ['dias', 'Dias sem operar'], ['retorno', 'Retorno']], state.tab, (v) => { state.tab = v; refresh(); });
   const body = h('div', { style: { marginTop: '14px' } });
   root.replaceChildren(head, tabs, body);
@@ -333,10 +345,7 @@ function feedbackTab(stu, refresh, root) {
         : h('p', { class: 'muted' }, 'Comente nos trades, estudos e dias sem operar do aluno; os comentários aparecem aqui.')),
     h('div', { class: 'callout info' }, 'Para devolver: clique em ', h('b', {}, 'Exportar retorno'), ' e envie o arquivo .json ao aluno. Ele importa em Configurações → Mentoria → "Importar retorno do mentor" e vê seus comentários em cada item. Seu nome no retorno vem de Configurações → Preferências.'),
     h('div', { class: 'row', style: { marginTop: '14px' } },
-      h('button', { class: 'btn danger', onclick: async () => {
-        if (!(await confirmBox('Remover aluno', `Remover ${stu.name} e os dados dele deste computador? Seus comentários também serão apagados.`, 'Remover', true))) return;
-        await deleteStudent(stu.id); toast('Aluno removido.'); location.hash = '#/mentorados';
-      } }, 'Remover aluno')));
+      h('button', { class: 'btn danger', onclick: () => removeStudent(stu, () => { location.hash = '#/mentorados'; }) }, 'Apagar aluno')));
 }
 
 async function exportFeedback(stu) {
