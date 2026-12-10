@@ -32,7 +32,7 @@ test('novos conceitos: OTE, máximas/mínimas anteriores, VWAP e ajuste', () => 
   assert.equal(matchConcept('O que é o preço de ajuste?').id, 'ajuste');
   assert.equal(matchConcept('O que é POC?').id, 'volume-profile');
   const smc = CONCEPTS.filter((c) => c.category === 'SMC').map((c) => c.id);
-  assert.deepEqual(smc, ['order-block', 'fvg', 'bos-choch', 'liquidez', 'premium-discount', 'ote', 'pdh-pdl', 'pwh-pwl', 'pmh-pml', 'volume-profile']);
+  assert.deepEqual(smc, ['order-block', 'breaker-block', 'fvob', 'fvg', 'bpr', 'bos-choch', 'order-flow', 'liquidez', 'eqh-eql', 'amd', 'premium-discount', 'ote', 'fractais', 'pdh-pdl', 'pwh-pwl', 'pmh-pml', 'volume-profile']);
   const ob = CONCEPTS.find((c) => c.id === 'order-block').charts[0]();
   assert.ok(!ob.marks.some((m) => m.label === 'FVG'));
 });
@@ -71,4 +71,22 @@ test('POC e calendário de notícias', () => {
 test('pergunta pessoal vai para a IA', () => {
   assert.equal(matchConcept('Me explique como melhorar meu payoff no mini índice'), null);
   assert.equal(matchConcept('Explique o que é payoff').id, 'estatistica');
+});
+
+test('SMC parte 2: EQH/EQL, iFVG, breaker, AMD, order flow, FVOB, fractais, BOS falso e BPR', () => {
+  assert.equal(matchConcept('O que é EQH?').id, 'eqh-eql');
+  assert.equal(matchConcept('topos iguais').id, 'eqh-eql');
+  assert.equal(matchConcept('O que é iFVG?').id, 'fvg');
+  assert.equal(matchConcept('O que é um Breaker Block?').id, 'breaker-block');
+  assert.equal(matchConcept('O que é o Power of 3?').id, 'amd');
+  assert.equal(matchConcept('O que é AMD?').id, 'amd');
+  assert.equal(matchConcept('O que é order flow?').id, 'order-flow');
+  assert.equal(matchConcept('O que é FVOB?').id, 'fvob');
+  assert.equal(matchConcept('Como fazer análise top down?').id, 'fractais');
+  assert.equal(matchConcept('O que é fake choch?').id, 'bos-choch');
+  assert.equal(matchConcept('O que é BPR?').id, 'bpr');
+  assert.equal(matchConcept('O que é liquidez?').id, 'liquidez');
+  assert.equal(CONCEPTS.length, 45);
+  const SMC_IDS = ['eqh-eql', 'breaker-block', 'fvob', 'bpr', 'order-flow', 'amd', 'fractais', 'fvg', 'bos-choch'];
+  for (const c of SMC_IDS.map((id) => CONCEPTS.find((x) => x.id === id))) for (const f of c.charts) { const ex = f(); assert.ok(ex.candles.length > 5, c.id); for (const k of ex.candles.filter(Boolean)) assert.ok(k[1] >= Math.max(k[0], k[3]) && k[2] <= Math.min(k[0], k[3]), c.id); }
 });

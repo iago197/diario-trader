@@ -3,6 +3,7 @@ import { C, legs, mirror } from './chartsvg.js';
 import { TA_CONCEPTS } from './library-ta.js';
 import { riscoIlustracao, estatisticaIlustracao } from './library-art.js';
 import { SMC_EXTRA, TA_EXTRA, ORDER } from './library-smc.js';
+import { SMC_MORE, ifvg, fakeBos, FVG_IFVG_TEXT, FAKE_BOS_TEXT, ORDER_SMC } from './library-smc2.js';
 
 // ---------- Gráficos-exemplo ----------
 
@@ -200,9 +201,9 @@ const BASE_CONCEPTS = [
 **No diário:** registre o setup como "Order Block" e cole o print com a zona marcada. Depois compare no painel o resultado deste setup com os outros.`,
   },
   {
-    id: 'fvg', category: 'SMC', title: 'Fair Value Gap (FVG)', tags: ['SMC'],
-    keywords: ['fvg', 'fair value gap', 'desequilibrio', 'imbalance', 'gap de valor'],
-    charts: [fvg],
+    id: 'fvg', category: 'SMC', title: 'Fair Value Gap (FVG) e iFVG', tags: ['SMC'],
+    keywords: ['fvg', 'fair value gap', 'desequilibrio', 'imbalance', 'gap de valor', 'ifvg', 'inversion fvg', 'inversion fair value gap', 'fvg invertido', 'fvg de inversao'],
+    charts: [fvg, ifvg],
     text: `**Fair Value Gap (FVG)** é um desequilíbrio criado por um deslocamento rápido: num grupo de 3 candles, o pavio do 1º e o pavio do 3º não se tocam. O espaço entre eles foi negociado de um lado só, e o preço costuma voltar para "reequilibrar".
 
 **Como identificar um FVG de qualidade**
@@ -215,12 +216,12 @@ const BASE_CONCEPTS = [
 - Considerar qualquer pequeno buraco como FVG em tempo gráfico muito baixo.
 - Esperar reação em FVG contra a tendência principal.
 
-**No diário:** anote se a entrada foi no início, no 50% ou no fim do FVG, para descobrir qual funciona melhor para você.`,
+**No diário:** anote se a entrada foi no início, no 50% ou no fim do FVG, para descobrir qual funciona melhor para você.` + FVG_IFVG_TEXT,
   },
   {
-    id: 'bos-choch', category: 'SMC', title: 'BOS e CHoCH (estrutura)', tags: ['SMC', 'Price action'],
-    keywords: ['bos', 'choch', 'break of structure', 'quebra de estrutura', 'change of character', 'mudanca de carater', 'estrutura de mercado'],
-    charts: [bosChoch],
+    id: 'bos-choch', category: 'SMC', title: 'BOS, CHoCH e os rompimentos falsos', tags: ['SMC', 'Price action'],
+    keywords: ['bos', 'choch', 'break of structure', 'quebra de estrutura', 'change of character', 'mudanca de carater', 'estrutura de mercado', 'fake bos', 'fake choch', 'bos falso', 'choch falso', 'falso rompimento de estrutura', 'inducement', 'indutor'],
+    charts: [bosChoch, fakeBos],
     text: `**Estrutura de mercado** é a sequência de topos e fundos. Em alta: fundos e topos mais altos (HL e HH). Em baixa: topos e fundos mais baixos (LH e LL).
 
 - **BOS (Break of Structure):** rompimento a favor da tendência atual. Confirma a continuidade.
@@ -231,11 +232,11 @@ const BASE_CONCEPTS = [
 - Defina o tempo gráfico da estrutura (ex.: 15 min para contexto, 1–2 min para entrada).
 - Depois de um CHoCH, espere o primeiro **pullback** (HL ou LH) antes de pensar em entrada.
 
-**Erros comuns:** chamar de CHoCH qualquer rompimento pequeno dentro de um range; misturar estruturas de tempos gráficos diferentes.`,
+**Erros comuns:** chamar de CHoCH qualquer rompimento pequeno dentro de um range; misturar estruturas de tempos gráficos diferentes.` + FAKE_BOS_TEXT,
   },
   {
     id: 'liquidez', category: 'SMC', title: 'Liquidez e captura de liquidez', tags: ['SMC'],
-    keywords: ['liquidez', 'liquidity', 'sweep', 'captura de liquidez', 'stop hunt', 'caca stop', 'topos iguais', 'fundos iguais', 'bsl', 'ssl', 'buy side liquidity', 'sell side liquidity', 'liquidez interna', 'liquidez externa', 'irl', 'erl'],
+    keywords: ['liquidez', 'liquidity', 'sweep', 'captura de liquidez', 'stop hunt', 'caca stop', 'bsl', 'ssl', 'buy side liquidity', 'sell side liquidity', 'liquidez interna', 'liquidez externa', 'irl', 'erl'],
     charts: [liquidez, liquidezInternaExterna],
     text: `**Liquidez** são as ordens paradas em níveis óbvios, principalmente stops. Quem opera grande precisa dessa liquidez para executar, por isso o preço costuma ir buscá-la.
 
@@ -352,7 +353,8 @@ Acerto baixo não é problema se o payoff compensa, e acerto alto não salva pay
 ];
 
 export const CATEGORIES = ['Candles', 'Figuras gráficas', 'Análise técnica', 'Teoria de Dow', 'Elliott', 'SMC', 'Wyckoff', 'Notícias', 'Risco e estatística'];
-const ALL = [...TA_CONCEPTS, ...TA_EXTRA, ...BASE_CONCEPTS, ...SMC_EXTRA];
+const ALL = [...TA_CONCEPTS, ...TA_EXTRA, ...BASE_CONCEPTS, ...SMC_EXTRA, ...SMC_MORE];
+ORDER.SMC = ORDER_SMC;
 // agrupa por categoria e, onde houver, segue a ordem definida
 export const CONCEPTS = CATEGORIES.flatMap((cat) => {
   const list = ALL.filter((c) => c.category === cat);
